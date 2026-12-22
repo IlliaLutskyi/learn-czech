@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
 import "./globals.css";
 import { JetBrains_Mono, Merriweather } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { ClerkProvider } from "@clerk/nextjs";
+import { Metadata } from "next";
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ClerkProvider>{children}</ClerkProvider>
+      </body>
     </html>
   );
 }
