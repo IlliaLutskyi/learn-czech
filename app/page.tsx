@@ -1,3 +1,3 @@
 export default function Home() {
-  return <>Home</>;
+  return <h1 className="text-center">Welcome back</h1>;
 }
