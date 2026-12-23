@@ -3,6 +3,7 @@ import { JetBrains_Mono, Merriweather } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Metadata } from "next";
+import { Toaster } from "@/components/ui/toast";
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ClerkProvider>{children}</ClerkProvider>
+        <Toaster />
       </body>
     </html>
   );
