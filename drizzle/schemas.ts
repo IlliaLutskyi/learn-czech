@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   pgEnum,
@@ -108,6 +110,31 @@ export const similarWords = pgTable(
   (t) => [
     primaryKey({ columns: [t.wordId, t.similarToId] }),
     index().on(t.similarToId),
+  ],
+);
+
+export const categories = pgTable("categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+});
+
+export const metrics = pgTable(
+  "metrics",
+  {
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    wordId: uuid("word_id")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    relativity: integer("relativity").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.categoryId, t.wordId] }),
+    check(
+      "relativity-check",
+      sql`${t.relativity} >= 0 and ${t.relativity} <= 100`,
+    ),
   ],
 );
 
