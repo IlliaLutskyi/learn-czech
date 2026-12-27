@@ -8,6 +8,7 @@ export const relations = defineRelations(tables, (r) => ({
     quotes: r.many.quotes(),
     similarWords: r.many.similarWords(),
     users: r.many.usersWords(),
+    metrics: r.many.metrics(),
   },
   meanings: {
     word: r.one.words({
@@ -45,6 +46,19 @@ export const relations = defineRelations(tables, (r) => ({
   similarWords: {
     similarWord: r.one.words({
       from: r.similarWords.similarToId,
+      to: r.words.id,
+    }),
+  },
+  categories: {
+    metrics: r.many.metrics(),
+  },
+  metrics: {
+    category: r.one.categories({
+      from: r.metrics.categoryId,
+      to: r.categories.id,
+    }),
+    word: r.one.words({
+      from: r.metrics.wordId,
       to: r.words.id,
     }),
   },
