@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import AppSidebar from "@/components/AppSidebar";
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],
@@ -33,7 +35,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        <ClerkProvider>{children}</ClerkProvider>
+        <ClerkProvider>
+          <SidebarProvider>
+            <AppSidebar />
+            <main className="flex flex-col">
+              <SidebarTrigger />
+              {children}
+            </main>
+          </SidebarProvider>
+        </ClerkProvider>
         <Toaster />
       </body>
     </html>
