@@ -37,6 +37,10 @@ function translationRow(index: number) {
   return screen.getByRole("group", { name: `Translation ${index + 1}` });
 }
 
+function tipRow(index: number) {
+  return screen.getByRole("group", { name: `Tip ${index + 1}` });
+}
+
 async function openAddMeaning(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Add meaning" }));
   return screen.findByRole("dialog");
@@ -247,6 +251,144 @@ describe("CreateWordForm", () => {
     expect(screen.getByText("2 translations")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("adds optional tips to a meaning and prefills them when editing", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await openAddMeaning(user);
+    expect(screen.getByRole("heading", { name: "Tips" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: /^Tip \d+$/ }),
+    ).not.toBeInTheDocument();
+
+    await fillMeaningDialog(user, {
+      type: "noun",
+      description: "A greeting",
+      languageCode: "cs",
+      translation: "ahoj",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(
+      within(tipRow(0)).getByLabelText("Description"),
+      "  Used in greetings  ",
+    );
+    await user.type(
+      within(tipRow(0)).getByLabelText("Example"),
+      "  Dobrý den  ",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(
+      within(tipRow(1)).getByLabelText("Description"),
+      "Informal",
+    );
+    await user.type(within(tipRow(1)).getByLabelText("Example"), "Ahoj");
+
+    expect(
+      screen.queryByRole("spinbutton", { name: /order/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Edit meaning" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(2);
+    expect(
+      within(tipRow(0)).getByLabelText("Description"),
+    ).toHaveValue("Used in greetings");
+    expect(within(tipRow(0)).getByLabelText("Example")).toHaveValue(
+      "Dobrý den",
+    );
+    expect(
+      within(tipRow(1)).getByLabelText("Description"),
+    ).toHaveValue("Informal");
+    expect(within(tipRow(1)).getByLabelText("Example")).toHaveValue("Ahoj");
+    expect(
+      screen.queryByRole("spinbutton", { name: /order/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("edits prefilled tips and persists tip additions and removals", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await openAddMeaning(user);
+    await fillMeaningDialog(user, {
+      description: "A greeting",
+      languageCode: "cs",
+      translation: "ahoj",
+    });
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(within(tipRow(0)).getByLabelText("Description"), "Formal");
+    await user.type(within(tipRow(0)).getByLabelText("Example"), "Dobrý den");
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(
+      within(tipRow(1)).getByLabelText("Description"),
+      "Informal",
+    );
+    await user.type(within(tipRow(1)).getByLabelText("Example"), "Ahoj");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByRole("heading", { name: "Edit meaning" });
+    expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
+      "Formal",
+    );
+    expect(within(tipRow(1)).getByLabelText("Description")).toHaveValue(
+      "Informal",
+    );
+
+    await user.click(
+      within(tipRow(0)).getByRole("button", { name: "Remove tip" }),
+    );
+    expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(1);
+    expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
+      "Informal",
+    );
+    await user.clear(within(tipRow(0)).getByLabelText("Description"));
+    await user.type(within(tipRow(0)).getByLabelText("Description"), " Updated ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByRole("heading", { name: "Edit meaning" });
+    expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(1);
+    expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
+      "Updated",
+    );
+    expect(within(tipRow(0)).getByLabelText("Example")).toHaveValue("Ahoj");
+
+    await user.click(
+      within(tipRow(0)).getByRole("button", { name: "Remove tip" }),
+    );
+    expect(
+      screen.queryByRole("group", { name: /^Tip \d+$/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByRole("heading", { name: "Edit meaning" });
+    expect(
+      screen.queryByRole("group", { name: /^Tip \d+$/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add tip" })).toBeInTheDocument();
   });
 
   it("shows inline validation errors for missing image and translation language", async () => {
