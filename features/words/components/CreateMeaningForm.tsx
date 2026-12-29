@@ -7,6 +7,7 @@ import {
   useFieldArray,
   useForm,
   type Control,
+  type FieldPath,
 } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +46,39 @@ const wordTypeItems = WordTypeSchema.options.map((type) => ({
   value: type,
   label: type,
 }));
+
+type TextInputFieldName =
+  | `translations.${number}.translation`
+  | `tips.${number}.description`
+  | `tips.${number}.example`;
+
+type TextInputFieldProps = {
+  control: Control<CreateMeaning>;
+  name: Extract<TextInputFieldName, FieldPath<CreateMeaning>>;
+  id: string;
+  label: string;
+};
+
+const TextInputField = ({
+  control,
+  name,
+  id,
+  label,
+}: TextInputFieldProps) => (
+  <Controller
+    control={control}
+    name={name}
+    render={({ field, fieldState }) => (
+      <Field data-invalid={!!fieldState.error}>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <Input id={id} aria-invalid={!!fieldState.error} {...field} />
+        {fieldState.error && (
+          <FieldError>{fieldState.error.message}</FieldError>
+        )}
+      </Field>
+    )}
+  />
+);
 
 const ImagePreview = ({ file }: { file: File }) => {
   const previewUrl = useMemo(() => {
@@ -363,24 +397,11 @@ const CreateMeaningForm = ({
                 isError={isLanguagesError}
               />
 
-              <Controller
+              <TextInputField
                 control={control}
                 name={`translations.${index}.translation`}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={!!fieldState.error}>
-                    <FieldLabel htmlFor={`translation-text-${index}`}>
-                      Translation
-                    </FieldLabel>
-                    <Input
-                      id={`translation-text-${index}`}
-                      aria-invalid={!!fieldState.error}
-                      {...field}
-                    />
-                    {fieldState.error && (
-                      <FieldError>{fieldState.error.message}</FieldError>
-                    )}
-                  </Field>
-                )}
+                id={`translation-text-${index}`}
+                label="Translation"
               />
 
               <Button
@@ -416,67 +437,39 @@ const CreateMeaningForm = ({
           </Button>
         </div>
 
-        {tipFields.length > 0 && (
-          <div className="flex flex-col gap-3">
-            {tipFields.map((tipField, index) => (
-              <div
-                key={tipField.id}
-                role="group"
-                aria-label={`Tip ${index + 1}`}
-                className="flex flex-col gap-2 border border-border p-2"
+        <div className="flex flex-col gap-3">
+          {tipFields.map((tipField, index) => (
+            <div
+              key={tipField.id}
+              role="group"
+              aria-label={`Tip ${index + 1}`}
+              className="flex flex-col gap-2 border border-border p-2"
+            >
+              <TextInputField
+                control={control}
+                name={`tips.${index}.description`}
+                id={`tip-description-${index}`}
+                label="Description"
+              />
+
+              <TextInputField
+                control={control}
+                name={`tips.${index}.example`}
+                id={`tip-example-${index}`}
+                label="Example"
+              />
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => removeTip(index)}
               >
-                <Controller
-                  control={control}
-                  name={`tips.${index}.description`}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={!!fieldState.error}>
-                      <FieldLabel htmlFor={`tip-description-${index}`}>
-                        Description
-                      </FieldLabel>
-                      <Input
-                        id={`tip-description-${index}`}
-                        aria-invalid={!!fieldState.error}
-                        {...field}
-                      />
-                      {fieldState.error && (
-                        <FieldError>{fieldState.error.message}</FieldError>
-                      )}
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  control={control}
-                  name={`tips.${index}.example`}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={!!fieldState.error}>
-                      <FieldLabel htmlFor={`tip-example-${index}`}>
-                        Example
-                      </FieldLabel>
-                      <Input
-                        id={`tip-example-${index}`}
-                        aria-invalid={!!fieldState.error}
-                        {...field}
-                      />
-                      {fieldState.error && (
-                        <FieldError>{fieldState.error.message}</FieldError>
-                      )}
-                    </Field>
-                  )}
-                />
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => removeTip(index)}
-                >
-                  Remove tip
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
+                Remove tip
+              </Button>
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="flex justify-end gap-2">

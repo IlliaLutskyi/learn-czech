@@ -99,10 +99,21 @@ async function addMeaning(
 ) {
   await openAddMeaning(user);
   await fillMeaningDialog(user, values);
+  await saveMeaningDialog(user);
+}
+
+async function saveMeaningDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
+}
+
+async function openEditMeaningDialog(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await screen.findByRole("heading", { name: "Edit meaning" });
 }
 
 describe("CreateWordForm", () => {
@@ -291,16 +302,9 @@ describe("CreateWordForm", () => {
       screen.queryByRole("spinbutton", { name: /order/i }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    await saveMeaningDialog(user);
+    await openEditMeaningDialog(user);
 
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "Edit meaning" }),
-    ).toBeInTheDocument();
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(2);
     expect(
       within(tipRow(0)).getByLabelText("Description"),
@@ -336,13 +340,8 @@ describe("CreateWordForm", () => {
       "Informal",
     );
     await user.type(within(tipRow(1)).getByLabelText("Example"), "Ahoj");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    await screen.findByRole("heading", { name: "Edit meaning" });
+    await saveMeaningDialog(user);
+    await openEditMeaningDialog(user);
     expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
       "Formal",
     );
@@ -359,13 +358,8 @@ describe("CreateWordForm", () => {
     );
     await user.clear(within(tipRow(0)).getByLabelText("Description"));
     await user.type(within(tipRow(0)).getByLabelText("Description"), " Updated ");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    await screen.findByRole("heading", { name: "Edit meaning" });
+    await saveMeaningDialog(user);
+    await openEditMeaningDialog(user);
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(1);
     expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
       "Updated",
@@ -378,13 +372,8 @@ describe("CreateWordForm", () => {
     expect(
       screen.queryByRole("group", { name: /^Tip \d+$/ }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    await screen.findByRole("heading", { name: "Edit meaning" });
+    await saveMeaningDialog(user);
+    await openEditMeaningDialog(user);
     expect(
       screen.queryByRole("group", { name: /^Tip \d+$/ }),
     ).not.toBeInTheDocument();
