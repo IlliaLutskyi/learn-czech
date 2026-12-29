@@ -25,7 +25,7 @@ export const CreateTranslationSchema = z.object({
 
 export const CreateMeaningSchema = z.object({
   image: z
-    .file()
+    .file("Image is required")
     .refine((f) => f.size <= MAX_FILE_SIZE, "Max file size is 3 MB")
     .refine((f) => f.type.startsWith("image"), "File must be an image"),
   type: WordTypeSchema,
