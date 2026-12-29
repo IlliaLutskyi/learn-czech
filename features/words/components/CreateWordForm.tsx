@@ -14,9 +14,12 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import MeaningDialog from "./MeaningDialog";
 import MeaningsSection from "./MeaningsSection";
+import QuoteDialog from "./QuoteDialog";
+import QuotesSection from "./QuotesSection";
 import {
   CreateWordSchema,
   type CreateMeaning,
+  type CreateQuote,
   type CreateWord,
 } from "../schemas/word.schema";
 
@@ -60,11 +63,19 @@ const CreateWordForm = () => {
   const [meaningDialog, setMeaningDialog] = useState<{
     index: number | null;
   } | null>(null);
+  const [quoteDialog, setQuoteDialog] = useState<{
+    index: number | null;
+  } | null>(null);
 
   const meanings = useWatch({ control, name: "meanings" }) ?? [];
   const { replace: replaceMeanings } = useFieldArray({
     control,
     name: "meanings",
+  });
+  const quotes = useWatch({ control, name: "quotes" }) ?? [];
+  const { replace: replaceQuotes } = useFieldArray({
+    control,
+    name: "quotes",
   });
 
   function onSubmit() {
@@ -103,6 +114,33 @@ const CreateWordForm = () => {
 
     if (formState.isSubmitted) {
       void trigger("meanings");
+    }
+  }
+
+  function handleSaveQuote(quote: CreateQuote) {
+    if (!quoteDialog) {
+      return;
+    }
+
+    replaceQuotes(
+      quoteDialog.index === null
+        ? [...quotes, quote]
+        : quotes.map((current, index) =>
+            index === quoteDialog.index ? quote : current,
+          ),
+    );
+    setQuoteDialog(null);
+
+    if (formState.isSubmitted) {
+      void trigger("quotes");
+    }
+  }
+
+  function handleRemoveQuote(index: number) {
+    replaceQuotes(quotes.filter((_, quoteIndex) => quoteIndex !== index));
+
+    if (formState.isSubmitted) {
+      void trigger("quotes");
     }
   }
 
@@ -169,6 +207,17 @@ const CreateWordForm = () => {
           onRemove={handleRemoveMeaning}
         />
 
+        <QuotesSection
+          quotes={quotes}
+          error={
+            formState.errors.quotes?.root?.message ??
+            formState.errors.quotes?.message
+          }
+          onAdd={() => setQuoteDialog({ index: null })}
+          onEdit={(index) => setQuoteDialog({ index })}
+          onRemove={handleRemoveQuote}
+        />
+
         <Button type="submit" disabled={formState.isSubmitting}>
           Submit
         </Button>
@@ -189,6 +238,23 @@ const CreateWordForm = () => {
           }
           order={meaningDialog.index ?? meanings.length}
           onSave={handleSaveMeaning}
+        />
+      )}
+
+      {quoteDialog && (
+        <QuoteDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setQuoteDialog(null);
+            }
+          }}
+          initialQuote={
+            quoteDialog.index === null
+              ? undefined
+              : quotes[quoteDialog.index]
+          }
+          onSave={handleSaveQuote}
         />
       )}
     </>

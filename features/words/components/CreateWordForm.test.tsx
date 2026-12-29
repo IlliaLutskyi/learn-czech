@@ -99,14 +99,23 @@ async function addMeaning(
 ) {
   await openAddMeaning(user);
   await fillMeaningDialog(user, values);
-  await saveMeaningDialog(user);
+  await saveDialog(user);
 }
 
-async function saveMeaningDialog(user: ReturnType<typeof userEvent.setup>) {
+async function saveDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
+}
+
+async function addQuote(
+  user: ReturnType<typeof userEvent.setup>,
+  quote = "Knowledge is power",
+) {
+  await user.click(screen.getByRole("button", { name: "Add quote" }));
+  await user.type(await screen.findByLabelText("Quote"), quote);
+  await saveDialog(user);
 }
 
 async function openEditMeaningDialog(
@@ -143,6 +152,21 @@ describe("CreateWordForm", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("Meanings are missing")).toBeInTheDocument();
     expect(screen.getByText("0 / 1 minimum")).toBeInTheDocument();
+  });
+
+  it("shows the quotes minimum error and progress after submitting without quotes", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(
+      await screen.findByText("At least 4 quotes are required"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 / 4 minimum")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add quote" }),
+    ).toBeInTheDocument();
   });
 
   it("rejects a whitespace-only word", async () => {
@@ -190,6 +214,111 @@ describe("CreateWordForm", () => {
     await waitFor(() =>
       expect(screen.queryByText("Meanings are missing")).not.toBeInTheDocument(),
     );
+  });
+
+  it("adds a quote through the dialog with trimmed text and shows its summary", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Add quote" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add quote" }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Quote"), "  Knowledge is power  ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    expect(screen.getByText("Knowledge is power")).toBeInTheDocument();
+    expect(screen.getByText("1 / 4 minimum")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("edits a saved quote with prefilled text and updates its summary", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await addQuote(user, "Knowledge is power");
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Edit quote" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Quote")).toHaveValue("Knowledge is power");
+
+    await user.clear(screen.getByLabelText("Quote"));
+    await user.type(screen.getByLabelText("Quote"), "Time is money");
+    await saveDialog(user);
+
+    expect(screen.getByText("Time is money")).toBeInTheDocument();
+    expect(screen.queryByText("Knowledge is power")).not.toBeInTheDocument();
+    expect(screen.getByText("1 / 4 minimum")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+  });
+
+  it("removes quotes and keeps the minimum error in sync with the count", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await addQuote(user, "Quote one");
+    await addQuote(user, "Quote two");
+    await addQuote(user, "Quote three");
+    await addQuote(user, "Quote four");
+    expect(screen.getByText("4 / 4 minimum")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    expect(
+      screen.queryByText("At least 4 quotes are required"),
+    ).not.toBeInTheDocument();
+
+    const quoteRow = screen.getByText("Quote two").closest("li");
+    expect(quoteRow).not.toBeNull();
+    await user.click(
+      within(quoteRow as HTMLElement).getByRole("button", { name: "Remove" }),
+    );
+
+    expect(screen.queryByText("Quote two")).not.toBeInTheDocument();
+    expect(screen.getByText("3 / 4 minimum")).toBeInTheDocument();
+    expect(
+      await screen.findByText("At least 4 quotes are required"),
+    ).toBeInTheDocument();
+
+    await addQuote(user, "Quote five");
+    expect(screen.getByText("4 / 4 minimum")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText("At least 4 quotes are required"),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("validates a quote in the dialog with inline errors and keeps it open", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Add quote" }));
+    await screen.findByRole("heading", { name: "Add quote" });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Quote is required")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Quote")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+
+    await user.type(screen.getByLabelText("Quote"), "   ");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Quote is required")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Quote"));
+    await user.type(screen.getByLabelText("Quote"), "Practice makes perfect");
+    await saveDialog(user);
+    expect(screen.getByText("Practice makes perfect")).toBeInTheDocument();
   });
 
   it("offers all eight word types with noun as the default", async () => {
@@ -302,7 +431,7 @@ describe("CreateWordForm", () => {
       screen.queryByRole("spinbutton", { name: /order/i }),
     ).not.toBeInTheDocument();
 
-    await saveMeaningDialog(user);
+    await saveDialog(user);
     await openEditMeaningDialog(user);
 
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(2);
@@ -340,7 +469,7 @@ describe("CreateWordForm", () => {
       "Informal",
     );
     await user.type(within(tipRow(1)).getByLabelText("Example"), "Ahoj");
-    await saveMeaningDialog(user);
+    await saveDialog(user);
     await openEditMeaningDialog(user);
     expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
       "Formal",
@@ -358,7 +487,7 @@ describe("CreateWordForm", () => {
     );
     await user.clear(within(tipRow(0)).getByLabelText("Description"));
     await user.type(within(tipRow(0)).getByLabelText("Description"), " Updated ");
-    await saveMeaningDialog(user);
+    await saveDialog(user);
     await openEditMeaningDialog(user);
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(1);
     expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
@@ -372,7 +501,7 @@ describe("CreateWordForm", () => {
     expect(
       screen.queryByRole("group", { name: /^Tip \d+$/ }),
     ).not.toBeInTheDocument();
-    await saveMeaningDialog(user);
+    await saveDialog(user);
     await openEditMeaningDialog(user);
     expect(
       screen.queryByRole("group", { name: /^Tip \d+$/ }),

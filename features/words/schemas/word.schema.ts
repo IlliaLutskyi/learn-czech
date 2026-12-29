@@ -3,6 +3,7 @@ import z from "zod";
 
 const MAX_FILE_SIZE = 1024 * 1024 * 3; // 3 Mb
 export const MIN_MEANINGS = 1;
+export const MIN_QUOTES = 4;
 
 export const CreateMetricSchema = z.object({
   categoryId: z.string().min(1, "CategoryId is missing"),
@@ -16,7 +17,10 @@ export const CreateTipSchema = z.object({
 });
 
 export const CreateQuoteSchema = z.object({
-  quote: z.string().transform((q) => q.trim()),
+  quote: z
+    .string()
+    .transform((q) => q.trim())
+    .pipe(z.string().min(1, "Quote is required")),
 });
 
 export const CreateTranslationSchema = z.object({
@@ -53,7 +57,9 @@ export const CreateWordSchema = z.object({
   meanings: z
     .array(CreateMeaningSchema)
     .min(MIN_MEANINGS, "Meanings are missing"),
-  quotes: z.array(CreateQuoteSchema).min(4, "At least 4 quotes are required"),
+  quotes: z
+    .array(CreateQuoteSchema)
+    .min(MIN_QUOTES, "At least 4 quotes are required"),
   metrics: z.array(CreateMetricSchema).min(1, "Metrics are missing"),
   similarWords: z.array(CreateSimilarWordSchema),
 });
