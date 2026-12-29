@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/AppSidebar";
+import Providers from "./providers";
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],
@@ -36,13 +37,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ClerkProvider>
-          <SidebarProvider>
-            <AppSidebar />
-            <main className="flex flex-col">
-              <SidebarTrigger />
-              {children}
-            </main>
-          </SidebarProvider>
+          <Providers>
+            <SidebarProvider>
+              <AppSidebar />
+              <main className="flex min-w-0 flex-1 flex-col">
+                <SidebarTrigger />
+                {children}
+              </main>
+            </SidebarProvider>
+          </Providers>
         </ClerkProvider>
         <Toaster />
       </body>
