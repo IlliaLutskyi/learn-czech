@@ -45,8 +45,8 @@ export const CreateSimilarWordSchema = z.object({
 export const CreateWordSchema = z.object({
   word: z
     .string()
-    .min(1, "Word is required")
-    .transform((w) => w.trim().toLocaleLowerCase()),
+    .transform((w) => w.trim().toLocaleLowerCase())
+    .pipe(z.string().min(1, "Word is required")),
   importance: z.int().min(0).max(100),
   transcription: z.string().min(1, "Transcription is required"),
   meanings: z.array(CreateMeaningSchema).min(1, "Meanings are missing"),

@@ -41,6 +41,17 @@ describe("CreateWordForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("rejects a whitespace-only word", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText("Word"), "   ");
+    await user.type(screen.getByLabelText("Transcription"), "strom");
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(await screen.findByText("Word is required")).toBeInTheDocument();
+  });
+
   it("rejects an importance outside the 0-100 range", async () => {
     const user = userEvent.setup();
     renderForm();

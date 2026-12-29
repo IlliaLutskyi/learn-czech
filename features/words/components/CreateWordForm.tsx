@@ -1,14 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type Control } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  CreateWordSchema,
-  type CreateWord,
-} from "../schemas/word.schema";
+import { CreateWordSchema, type CreateWord } from "../schemas/word.schema";
 
 const defaultValues: CreateWord = {
   word: "",
@@ -19,6 +16,28 @@ const defaultValues: CreateWord = {
   metrics: [],
   similarWords: [],
 };
+
+type TextFieldProps = {
+  control: Control<CreateWord>;
+  name: "word" | "transcription";
+  label: string;
+};
+
+const TextField = ({ control, name, label }: TextFieldProps) => (
+  <Controller
+    control={control}
+    name={name}
+    render={({ field, fieldState }) => (
+      <Field data-invalid={!!fieldState.error}>
+        <FieldLabel htmlFor={name}>{label}</FieldLabel>
+        <Input id={name} aria-invalid={!!fieldState.error} {...field} />
+        {fieldState.error && (
+          <FieldError>{fieldState.error.message}</FieldError>
+        )}
+      </Field>
+    )}
+  />
+);
 
 const CreateWordForm = () => {
   const { handleSubmit, control, formState } = useForm<CreateWord>({
@@ -39,40 +58,11 @@ const CreateWordForm = () => {
       <h1 className="font-bold text-center">Add word</h1>
 
       <section className="flex flex-col gap-4">
-        <Controller
-          control={control}
-          name="word"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={!!fieldState.error}>
-              <FieldLabel htmlFor="word">Word</FieldLabel>
-              <Input
-                id="word"
-                aria-invalid={!!fieldState.error}
-                {...field}
-              />
-              {fieldState.error && (
-                <FieldError>{fieldState.error.message}</FieldError>
-              )}
-            </Field>
-          )}
-        />
-
-        <Controller
+        <TextField control={control} name="word" label="Word" />
+        <TextField
           control={control}
           name="transcription"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={!!fieldState.error}>
-              <FieldLabel htmlFor="transcription">Transcription</FieldLabel>
-              <Input
-                id="transcription"
-                aria-invalid={!!fieldState.error}
-                {...field}
-              />
-              {fieldState.error && (
-                <FieldError>{fieldState.error.message}</FieldError>
-              )}
-            </Field>
-          )}
+          label="Transcription"
         />
 
         <Controller

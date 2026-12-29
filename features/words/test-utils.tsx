@@ -3,7 +3,7 @@ import { render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { vi } from "vitest";
 
-export function createTestQueryClient() {
+function createTestQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -24,7 +24,7 @@ export function renderWithQueryClient(
     );
   }
 
-  return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+  return render(ui, { wrapper: Wrapper, ...options });
 }
 
 const jsonResponse = (body: unknown, status = 200) =>
