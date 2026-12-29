@@ -2,6 +2,7 @@ import { WordTypeSchema } from "@/types/word-type";
 import z from "zod";
 
 const MAX_FILE_SIZE = 1024 * 1024 * 3; // 3 Mb
+export const MIN_MEANINGS = 1;
 
 export const CreateMetricSchema = z.object({
   categoryId: z.string().min(1, "CategoryId is missing"),
@@ -49,7 +50,9 @@ export const CreateWordSchema = z.object({
     .pipe(z.string().min(1, "Word is required")),
   importance: z.int().min(0).max(100),
   transcription: z.string().min(1, "Transcription is required"),
-  meanings: z.array(CreateMeaningSchema).min(1, "Meanings are missing"),
+  meanings: z
+    .array(CreateMeaningSchema)
+    .min(MIN_MEANINGS, "Meanings are missing"),
   quotes: z.array(CreateQuoteSchema).min(4, "At least 4 quotes are required"),
   metrics: z.array(CreateMetricSchema).min(1, "Metrics are missing"),
   similarWords: z.array(CreateSimilarWordSchema),

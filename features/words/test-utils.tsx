@@ -27,13 +27,15 @@ export function renderWithQueryClient(
   return render(ui, { wrapper: Wrapper, ...options });
 }
 
-const jsonResponse = (body: unknown, status = 200) =>
+export const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" },
   });
 
-export function mockFetchJson(routes: Record<string, unknown>) {
+export function mockFetch(
+  handler: (pathname: string) => Response | Promise<Response>,
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url =
       typeof input === "string"
@@ -43,14 +45,18 @@ export function mockFetchJson(routes: Record<string, unknown>) {
           : input.url;
     const pathname = new URL(url, "http://localhost").pathname;
 
-    if (pathname in routes) {
-      return jsonResponse(routes[pathname]);
-    }
-
-    return jsonResponse({ message: "Not found" }, 404);
+    return handler(pathname);
   });
 
   vi.stubGlobal("fetch", fetchMock);
 
   return fetchMock;
+}
+
+export function mockFetchJson(routes: Record<string, unknown>) {
+  return mockFetch((pathname) =>
+    pathname in routes
+      ? jsonResponse(routes[pathname])
+      : jsonResponse({ message: "Not found" }, 404),
+  );
 }

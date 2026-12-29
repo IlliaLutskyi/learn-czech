@@ -62,11 +62,7 @@ const CreateWordForm = () => {
   } | null>(null);
 
   const meanings = useWatch({ control, name: "meanings" }) ?? [];
-  const {
-    append: appendMeaning,
-    update: updateMeaning,
-    replace: replaceMeanings,
-  } = useFieldArray({
+  const { replace: replaceMeanings } = useFieldArray({
     control,
     name: "meanings",
   });
@@ -75,20 +71,24 @@ const CreateWordForm = () => {
     // Placeholder submit; the full submit flow is implemented in a later ticket.
   }
 
+  function setMeanings(nextMeanings: CreateMeaning[]) {
+    replaceMeanings(
+      nextMeanings.map((meaning, index) => ({ ...meaning, order: index })),
+    );
+  }
+
   function handleSaveMeaning(meaning: CreateMeaning) {
     if (!meaningDialog) {
       return;
     }
 
-    if (meaningDialog.index === null) {
-      appendMeaning({ ...meaning, order: meanings.length });
-    } else {
-      updateMeaning(meaningDialog.index, {
-        ...meaning,
-        order: meaningDialog.index,
-      });
-    }
-
+    setMeanings(
+      meaningDialog.index === null
+        ? [...meanings, meaning]
+        : meanings.map((current, index) =>
+            index === meaningDialog.index ? meaning : current,
+          ),
+    );
     setMeaningDialog(null);
 
     if (formState.isSubmitted) {
@@ -97,13 +97,8 @@ const CreateWordForm = () => {
   }
 
   function handleRemoveMeaning(index: number) {
-    replaceMeanings(
-      meanings
-        .filter((_, meaningIndex) => meaningIndex !== index)
-        .map((meaning, meaningIndex) => ({
-          ...meaning,
-          order: meaningIndex,
-        })),
+    setMeanings(
+      meanings.filter((_, meaningIndex) => meaningIndex !== index),
     );
 
     if (formState.isSubmitted) {

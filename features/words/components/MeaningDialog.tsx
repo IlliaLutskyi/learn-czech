@@ -46,10 +46,7 @@ const MeaningDialog = ({
         <CreateMeaningForm
           initialMeaning={initialMeaning}
           order={order}
-          onSave={(meaning) => {
-            onSave(meaning);
-            onOpenChange(false);
-          }}
+          onSave={onSave}
           onCancel={() => onOpenChange(false)}
         />
       </DialogContent>

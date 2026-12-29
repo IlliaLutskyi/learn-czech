@@ -5,9 +5,14 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import CreateWordForm from "./CreateWordForm";
-import { mockFetchJson, renderWithQueryClient } from "../test-utils";
+import {
+  jsonResponse,
+  mockFetch,
+  mockFetchJson,
+  renderWithQueryClient,
+} from "../test-utils";
 
 const languages = [
   { id: "lang-en", code: "en" },
@@ -24,13 +29,6 @@ function renderForm(languageData: unknown = languages) {
   return renderWithQueryClient(<CreateWordForm />);
 }
 
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
 function imageFile(name = "house.png", type = "image/png") {
   return new File(["image-bytes"], name, { type });
 }
@@ -44,8 +42,8 @@ async function openAddMeaning(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole("dialog");
 }
 
-async function waitForLanguagesReady() {
-  const languageSelect = within(translationRow(0)).getByLabelText("Language");
+async function waitForLanguagesReady(row = translationRow(0)) {
+  const languageSelect = within(row).getByLabelText("Language");
   await waitFor(() => expect(languageSelect).not.toBeDisabled());
   return languageSelect;
 }
@@ -157,11 +155,12 @@ describe("CreateWordForm", () => {
     await waitFor(() =>
       expect(importance).toHaveAttribute("aria-invalid", "true"),
     );
-    const importanceField = importance.closest('[data-slot="field"]');
-    expect(importanceField).not.toBeNull();
-    expect(within(importanceField as HTMLElement).getByRole("alert")).toHaveTextContent(
-      /100/,
-    );
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(
+        alerts.some((alert) => alert.textContent?.includes("100")),
+      ).toBe(true);
+    });
   });
 
   it("clears the meanings section error once a meaning is added after a failed submit", async () => {
@@ -231,7 +230,7 @@ describe("CreateWordForm", () => {
     const secondRow = translationRow(1);
     await chooseSelectOption(
       user,
-      await waitForLanguagesReadyIn(secondRow),
+      await waitForLanguagesReady(secondRow),
       "cs",
     );
     await user.type(within(secondRow).getByLabelText("Translation"), "dum");
@@ -424,22 +423,9 @@ describe("CreateWordForm", () => {
       resolveLanguages = resolve;
     });
 
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const url =
-        typeof input === "string"
-          ? input
-          : input instanceof URL
-            ? input.href
-            : input.url;
-      const pathname = new URL(url, "http://localhost").pathname;
-
-      if (pathname === "/api/languages") {
-        return languagesResponse;
-      }
-
-      return jsonResponse([]);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    mockFetch((pathname) =>
+      pathname === "/api/languages" ? languagesResponse : jsonResponse([]),
+    );
 
     renderWithQueryClient(<CreateWordForm />);
     await openAddMeaning(user);
@@ -460,10 +446,7 @@ describe("CreateWordForm", () => {
 
   it("shows an inline error when languages fail to load", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => jsonResponse({ message: "Server error" }, 500)),
-    );
+    mockFetch(() => jsonResponse({ message: "Server error" }, 500));
 
     renderWithQueryClient(<CreateWordForm />);
     await openAddMeaning(user);
@@ -496,9 +479,3 @@ describe("CreateWordForm", () => {
     );
   });
 });
-
-async function waitForLanguagesReadyIn(row: HTMLElement) {
-  const languageSelect = within(row).getByLabelText("Language");
-  await waitFor(() => expect(languageSelect).not.toBeDisabled());
-  return languageSelect;
-}

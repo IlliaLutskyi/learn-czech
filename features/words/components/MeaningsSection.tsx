@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import type { CreateMeaning } from "../schemas/word.schema";
+import { MIN_MEANINGS, type CreateMeaning } from "../schemas/word.schema";
 
 type MeaningsSectionProps = {
   meanings: CreateMeaning[];
@@ -27,7 +27,7 @@ const MeaningsSection = ({
             Meanings
           </h2>
           <span className="text-xs text-muted-foreground">
-            {meanings.length} / 1 minimum
+            {meanings.length} / {MIN_MEANINGS} minimum
           </span>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={onAdd}>

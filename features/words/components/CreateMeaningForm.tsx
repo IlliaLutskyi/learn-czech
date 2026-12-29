@@ -24,7 +24,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WordTypeSchema } from "@/types/word-type";
-import { useLanguages, type Language } from "../hooks/use-languages";
+import {
+  LANGUAGES_ERROR_MESSAGE,
+  useLanguages,
+  type Language,
+} from "../hooks/use-languages";
 import {
   CreateMeaningSchema,
   type CreateMeaning,
@@ -330,7 +334,7 @@ const CreateMeaningForm = ({
 
         {isLanguagesError && (
           <FieldError>
-            {languagesError?.message ?? "Failed to load languages"}
+            {languagesError?.message ?? LANGUAGES_ERROR_MESSAGE}
           </FieldError>
         )}
 

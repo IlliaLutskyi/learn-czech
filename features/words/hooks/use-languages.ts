@@ -7,11 +7,13 @@ export type Language = {
   code: string;
 };
 
+export const LANGUAGES_ERROR_MESSAGE = "Failed to load languages";
+
 async function fetchLanguages(): Promise<Language[]> {
   const response = await fetch("/api/languages");
 
   if (!response.ok) {
-    throw new Error("Failed to load languages");
+    throw new Error(LANGUAGES_ERROR_MESSAGE);
   }
 
   return response.json() as Promise<Language[]>;
