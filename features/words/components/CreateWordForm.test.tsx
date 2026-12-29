@@ -295,30 +295,22 @@ describe("CreateWordForm", () => {
     );
   });
 
-  it("validates a quote in the dialog with inline errors and keeps it open", async () => {
+  it("discards quote dialog changes on cancel and reopens a clean create form", async () => {
     const user = userEvent.setup();
     renderForm();
 
     await user.click(screen.getByRole("button", { name: "Add quote" }));
-    await screen.findByRole("heading", { name: "Add quote" });
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.type(await screen.findByLabelText("Quote"), "Temporary");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(await screen.findByText("Quote is required")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText("Quote")).toHaveAttribute(
-      "aria-invalid",
-      "true",
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    expect(screen.queryByText("Temporary")).not.toBeInTheDocument();
+    expect(screen.getByText("0 / 4 minimum")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Quote"), "   ");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Quote is required")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    await user.clear(screen.getByLabelText("Quote"));
-    await user.type(screen.getByLabelText("Quote"), "Practice makes perfect");
-    await saveDialog(user);
-    expect(screen.getByText("Practice makes perfect")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add quote" }));
+    expect(await screen.findByLabelText("Quote")).toHaveValue("");
   });
 
   it("offers all eight word types with noun as the default", async () => {

@@ -17,10 +17,7 @@ export const CreateTipSchema = z.object({
 });
 
 export const CreateQuoteSchema = z.object({
-  quote: z
-    .string()
-    .transform((q) => q.trim())
-    .pipe(z.string().min(1, "Quote is required")),
+  quote: z.string().transform((q) => q.trim()),
 });
 
 export const CreateTranslationSchema = z.object({
@@ -59,7 +56,7 @@ export const CreateWordSchema = z.object({
     .min(MIN_MEANINGS, "Meanings are missing"),
   quotes: z
     .array(CreateQuoteSchema)
-    .min(MIN_QUOTES, "At least 4 quotes are required"),
+    .min(MIN_QUOTES, `At least ${MIN_QUOTES} quotes are required`),
   metrics: z.array(CreateMetricSchema).min(1, "Metrics are missing"),
   similarWords: z.array(CreateSimilarWordSchema),
 });

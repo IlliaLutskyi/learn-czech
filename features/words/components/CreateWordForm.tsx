@@ -39,6 +39,18 @@ type TextFieldProps = {
   label: string;
 };
 
+function replaceAt<T>(items: T[], index: number | null, item: T) {
+  return index === null
+    ? [...items, item]
+    : items.map((current, currentIndex) =>
+        currentIndex === index ? item : current,
+      );
+}
+
+function removeAt<T>(items: T[], index: number) {
+  return items.filter((_, currentIndex) => currentIndex !== index);
+}
+
 const TextField = ({ control, name, label }: TextFieldProps) => (
   <Controller
     control={control}
@@ -93,13 +105,7 @@ const CreateWordForm = () => {
       return;
     }
 
-    setMeanings(
-      meaningDialog.index === null
-        ? [...meanings, meaning]
-        : meanings.map((current, index) =>
-            index === meaningDialog.index ? meaning : current,
-          ),
-    );
+    setMeanings(replaceAt(meanings, meaningDialog.index, meaning));
     setMeaningDialog(null);
 
     if (formState.isSubmitted) {
@@ -108,9 +114,7 @@ const CreateWordForm = () => {
   }
 
   function handleRemoveMeaning(index: number) {
-    setMeanings(
-      meanings.filter((_, meaningIndex) => meaningIndex !== index),
-    );
+    setMeanings(removeAt(meanings, index));
 
     if (formState.isSubmitted) {
       void trigger("meanings");
@@ -122,13 +126,7 @@ const CreateWordForm = () => {
       return;
     }
 
-    replaceQuotes(
-      quoteDialog.index === null
-        ? [...quotes, quote]
-        : quotes.map((current, index) =>
-            index === quoteDialog.index ? quote : current,
-          ),
-    );
+    replaceQuotes(replaceAt(quotes, quoteDialog.index, quote));
     setQuoteDialog(null);
 
     if (formState.isSubmitted) {
@@ -137,7 +135,7 @@ const CreateWordForm = () => {
   }
 
   function handleRemoveQuote(index: number) {
-    replaceQuotes(quotes.filter((_, quoteIndex) => quoteIndex !== index));
+    replaceQuotes(removeAt(quotes, index));
 
     if (formState.isSubmitted) {
       void trigger("quotes");
