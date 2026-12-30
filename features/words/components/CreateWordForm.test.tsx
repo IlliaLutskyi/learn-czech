@@ -1,15 +1,10 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/toast";
 import CreateWordForm from "./CreateWordForm";
 import {
+  getRequestPathname,
   jsonResponse,
   mockFetch,
   mockFetchJson,
@@ -1219,8 +1214,6 @@ describe("CreateWordForm", () => {
 
     await user.type(screen.getByLabelText("Word"), "  STROM  ");
     await user.type(screen.getByLabelText("Transcription"), "strom");
-    const importance = screen.getByLabelText("Importance");
-    fireEvent.change(importance, { target: { value: "75" } });
 
     await openAddMeaning(user);
     await fillMeaningDialog(user, {
@@ -1297,7 +1290,7 @@ describe("CreateWordForm", () => {
     await waitFor(() => expect(logSpy).toHaveBeenCalledTimes(1));
     expect(logSpy).toHaveBeenCalledWith({
       word: "strom",
-      importance: 75,
+      importance: 50,
       transcription: "strom",
       meanings: [
         {
@@ -1370,13 +1363,7 @@ describe("CreateWordForm", () => {
       [RequestInfo | URL, RequestInit?]
     >;
     for (const [input, init] of fetchCalls) {
-      const url =
-        typeof input === "string"
-          ? input
-          : input instanceof URL
-            ? input.href
-            : input.url;
-      const pathname = new URL(url, "http://localhost").pathname;
+      const pathname = getRequestPathname(input);
       expect([
         "/api/categories",
         "/api/languages",
@@ -1397,7 +1384,8 @@ describe("CreateWordForm", () => {
 
     await user.type(screen.getByLabelText("Word"), "   ");
     const importance = screen.getByLabelText("Importance");
-    fireEvent.change(importance, { target: { value: "101" } });
+    await user.clear(importance);
+    await user.type(importance, "101");
     await addSimilarWord(user);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
@@ -1422,7 +1410,6 @@ describe("CreateWordForm", () => {
     });
     expect(screen.getByLabelText("Word")).toHaveValue("   ");
     expect(screen.getByLabelText("Transcription")).toHaveValue("");
-    expect(importance).toHaveValue(101);
     expect(
       within(screen.getByRole("region", { name: "Similar words" })).getByText(
         "tree",

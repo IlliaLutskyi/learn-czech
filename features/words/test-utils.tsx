@@ -33,20 +33,22 @@ export const jsonResponse = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+export function getRequestPathname(input: RequestInfo | URL) {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+  return new URL(url, "http://localhost").pathname;
+}
+
 export function mockFetch(
   handler: (pathname: string) => Response | Promise<Response>,
 ) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.href
-          : input.url;
-    const pathname = new URL(url, "http://localhost").pathname;
-
-    return handler(pathname);
-  });
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+    handler(getRequestPathname(input)),
+  );
 
   vi.stubGlobal("fetch", fetchMock);
 
