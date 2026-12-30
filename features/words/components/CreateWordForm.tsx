@@ -18,12 +18,15 @@ import MetricsDialog from "./MetricsDialog";
 import MetricsSection from "./MetricsSection";
 import QuoteDialog from "./QuoteDialog";
 import QuotesSection from "./QuotesSection";
+import SimilarWordDialog from "./SimilarWordDialog";
+import SimilarWordsSection from "./SimilarWordsSection";
 import { useCategories } from "../hooks/use-categories";
 import {
   CreateWordSchema,
   type CreateMeaning,
   type CreateMetric,
   type CreateQuote,
+  type CreateSimilarWord,
   type CreateWord,
 } from "../schemas/word.schema";
 
@@ -83,6 +86,9 @@ const CreateWordForm = () => {
     index: number | null;
   } | null>(null);
   const [metricsDialogOpen, setMetricsDialogOpen] = useState(false);
+  const [similarWordDialog, setSimilarWordDialog] = useState<{
+    index: number | null;
+  } | null>(null);
 
   const meanings = useWatch({ control, name: "meanings" }) ?? [];
   const { replace: replaceMeanings } = useFieldArray({
@@ -98,6 +104,11 @@ const CreateWordForm = () => {
   const { replace: replaceMetrics } = useFieldArray({
     control,
     name: "metrics",
+  });
+  const similarWords = useWatch({ control, name: "similarWords" }) ?? [];
+  const { replace: replaceSimilarWords } = useFieldArray({
+    control,
+    name: "similarWords",
   });
   const { data: categories = [] } = useCategories();
 
@@ -168,6 +179,21 @@ const CreateWordForm = () => {
     if (formState.isSubmitted) {
       void trigger("metrics");
     }
+  }
+
+  function handleSaveSimilarWord(similarWord: CreateSimilarWord) {
+    if (!similarWordDialog) {
+      return;
+    }
+
+    replaceSimilarWords(
+      replaceAt(similarWords, similarWordDialog.index, similarWord),
+    );
+    setSimilarWordDialog(null);
+  }
+
+  function handleRemoveSimilarWord(index: number) {
+    replaceSimilarWords(removeAt(similarWords, index));
   }
 
   return (
@@ -255,6 +281,13 @@ const CreateWordForm = () => {
           onRemove={handleRemoveMetric}
         />
 
+        <SimilarWordsSection
+          similarWords={similarWords}
+          onAdd={() => setSimilarWordDialog({ index: null })}
+          onEdit={(index) => setSimilarWordDialog({ index })}
+          onRemove={handleRemoveSimilarWord}
+        />
+
         <Button type="submit" disabled={formState.isSubmitting}>
           Submit
         </Button>
@@ -305,6 +338,23 @@ const CreateWordForm = () => {
           }}
           initialMetrics={metrics}
           onSave={handleSaveMetrics}
+        />
+      )}
+
+      {similarWordDialog && (
+        <SimilarWordDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setSimilarWordDialog(null);
+            }
+          }}
+          initialSimilarWord={
+            similarWordDialog.index === null
+              ? undefined
+              : similarWords[similarWordDialog.index]
+          }
+          onSave={handleSaveSimilarWord}
         />
       )}
     </>

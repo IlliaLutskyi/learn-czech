@@ -9,7 +9,7 @@ type CollectionSectionProps<T> = {
   title: string;
   addLabel: string;
   items: T[];
-  minimum: number;
+  minimum?: number;
   error?: string;
   onAdd: () => void;
   onEdit?: (index: number) => void;
@@ -36,9 +36,11 @@ function CollectionSection<T>({
           <h2 id={headingId} className="text-sm font-medium">
             {title}
           </h2>
-          <span className="text-xs text-muted-foreground">
-            {items.length} / {minimum} minimum
-          </span>
+          {minimum !== undefined && (
+            <span className="text-xs text-muted-foreground">
+              {items.length} / {minimum} minimum
+            </span>
+          )}
         </div>
         <Button type="button" variant="outline" size="sm" onClick={onAdd}>
           {addLabel}

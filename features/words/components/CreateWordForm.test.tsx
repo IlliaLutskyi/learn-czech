@@ -25,17 +25,26 @@ const categories = [
   { id: "cat-home", name: "Home" },
 ];
 
+const words = [
+  { id: "word-house", word: "house" },
+  { id: "word-home", word: "home" },
+  { id: "word-horse", word: "horse" },
+  { id: "word-tree", word: "tree" },
+];
+
 function renderForm({
   languageData = languages,
   categoryData = [],
+  wordData = [],
 }: {
   languageData?: unknown;
   categoryData?: unknown;
+  wordData?: unknown;
 } = {}) {
   mockFetchJson({
     "/api/categories": categoryData,
     "/api/languages": languageData,
-    "/api/words": [],
+    "/api/words": wordData,
   });
 
   return renderWithQueryClient(<CreateWordForm />);
@@ -167,6 +176,15 @@ describe("CreateWordForm", () => {
       within(screen.getByRole("region", { name: "Meanings" })).getByText(
         "0 / 1 minimum",
       ),
+    ).toBeInTheDocument();
+    const similarWordsRegion = screen.getByRole("region", {
+      name: "Similar words",
+    });
+    expect(within(similarWordsRegion).queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      within(similarWordsRegion).getByRole("button", {
+        name: "Add similar word",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -422,6 +440,183 @@ describe("CreateWordForm", () => {
     expect(
       await within(metricsRegion).findByText("Metrics are missing"),
     ).toBeInTheDocument();
+  });
+
+  it("opens the similar-word dialog and shows a loading state while words are fetched", async () => {
+    const user = userEvent.setup();
+    let resolveWords!: (response: Response) => void;
+    const wordsResponse = new Promise<Response>((resolve) => {
+      resolveWords = resolve;
+    });
+
+    mockFetch((pathname) =>
+      pathname === "/api/words" ? wordsResponse : jsonResponse([]),
+    );
+
+    renderWithQueryClient(<CreateWordForm />);
+    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", { name: "Add similar word" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Loading words..."),
+    ).toBeInTheDocument();
+    const search = within(dialog).getByRole("combobox", {
+      name: "Search words",
+    });
+    expect(search).toBeDisabled();
+
+    await act(async () => {
+      resolveWords(jsonResponse(words));
+    });
+
+    await waitFor(() => expect(search).toBeEnabled());
+    expect(
+      within(dialog).queryByText("Loading words..."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("filters words case-insensitively, selects one, and saves a similar word summary", async () => {
+    const user = userEvent.setup();
+    renderForm({ wordData: words });
+
+    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+    const dialog = await screen.findByRole("dialog");
+    const search = await within(dialog).findByRole("combobox", {
+      name: "Search words",
+    });
+    await waitFor(() => expect(search).toBeEnabled());
+
+    await user.type(search, "HO");
+    expect(
+      await screen.findByRole("option", { name: "house" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "home" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "horse" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "tree" }),
+    ).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "TR");
+    expect(
+      await screen.findByRole("option", { name: "tree" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "house" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("option", { name: "tree" }));
+    expect(search).toHaveValue("tree");
+
+    await user.type(
+      within(dialog).getByLabelText("Difference"),
+      "  A tall plant  ",
+    );
+    await saveDialog(user);
+
+    const region = screen.getByRole("region", { name: "Similar words" });
+    expect(within(region).getByText("tree")).toBeInTheDocument();
+    expect(within(region).getByText("A tall plant")).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(
+      within(region).getByRole("button", { name: "Remove" }),
+    ).toBeInTheDocument();
+    expect(
+      within(region).queryByText(/minimum/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an inline error when saving a similar word without choosing a word", async () => {
+    const user = userEvent.setup();
+    renderForm({ wordData: words });
+
+    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+    const dialog = await screen.findByRole("dialog");
+    const search = await within(dialog).findByRole("combobox", {
+      name: "Search words",
+    });
+    await waitFor(() => expect(search).toBeEnabled());
+
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(
+      await within(dialog).findByText("SimilarWordId is missing"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(search).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("edits a similar word with prefilled values, allows changing the word, and removes it", async () => {
+    const user = userEvent.setup();
+    renderForm({ wordData: words });
+
+    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+    let dialog = await screen.findByRole("dialog");
+    const search = await within(dialog).findByRole("combobox", {
+      name: "Search words",
+    });
+    await waitFor(() => expect(search).toBeEnabled());
+    await user.type(search, "tree");
+    await user.click(await screen.findByRole("option", { name: "tree" }));
+    await user.type(within(dialog).getByLabelText("Difference"), "A tall plant");
+    await saveDialog(user);
+
+    let region = screen.getByRole("region", { name: "Similar words" });
+    await user.click(within(region).getByRole("button", { name: "Edit" }));
+    dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", { name: "Edit similar word" }),
+    ).toBeInTheDocument();
+    const editSearch = within(dialog).getByRole("combobox", {
+      name: "Search words",
+    });
+    await waitFor(() => expect(editSearch).toHaveValue("tree"));
+    expect(within(dialog).getByLabelText("Difference")).toHaveValue(
+      "A tall plant",
+    );
+
+    await user.clear(editSearch);
+    await user.type(editSearch, "home");
+    await user.click(await screen.findByRole("option", { name: "home" }));
+    expect(editSearch).toHaveValue("home");
+    const difference = within(dialog).getByLabelText("Difference");
+    await user.clear(difference);
+    await user.type(difference, "  A place to live  ");
+    await saveDialog(user);
+
+    region = screen.getByRole("region", { name: "Similar words" });
+    expect(within(region).queryByText("tree")).not.toBeInTheDocument();
+    expect(within(region).getByText("home")).toBeInTheDocument();
+    expect(within(region).getByText("A place to live")).toBeInTheDocument();
+
+    await user.click(within(region).getByRole("button", { name: "Remove" }));
+    expect(within(region).queryByText("home")).not.toBeInTheDocument();
+    expect(
+      within(region).queryByText("A place to live"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an error state when words fail to load", async () => {
+    const user = userEvent.setup();
+    mockFetch((pathname) =>
+      pathname === "/api/words"
+        ? jsonResponse({ message: "Server error" }, 500)
+        : jsonResponse([]),
+    );
+
+    renderWithQueryClient(<CreateWordForm />);
+    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(
+      await within(dialog).findByText("Failed to load words"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("combobox", { name: "Search words" }),
+    ).toBeDisabled();
   });
 
   it("rejects a whitespace-only word", async () => {
