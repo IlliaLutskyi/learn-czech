@@ -1,11 +1,13 @@
 import {
   act,
+  fireEvent,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Toaster } from "@/components/ui/toast";
 import CreateWordForm from "./CreateWordForm";
 import {
   jsonResponse,
@@ -36,18 +38,31 @@ function renderForm({
   languageData = languages,
   categoryData = [],
   wordData = [],
+  withToaster = false,
 }: {
   languageData?: unknown;
   categoryData?: unknown;
   wordData?: unknown;
+  withToaster?: boolean;
 } = {}) {
-  mockFetchJson({
+  const fetchMock = mockFetchJson({
     "/api/categories": categoryData,
     "/api/languages": languageData,
     "/api/words": wordData,
   });
 
-  return renderWithQueryClient(<CreateWordForm />);
+  const result = renderWithQueryClient(
+    withToaster ? (
+      <>
+        <CreateWordForm />
+        <Toaster />
+      </>
+    ) : (
+      <CreateWordForm />
+    ),
+  );
+
+  return { ...result, fetchMock };
 }
 
 function imageFile(name = "house.png", type = "image/png") {
@@ -1191,5 +1206,231 @@ describe("CreateWordForm", () => {
     expect(screen.getByRole("combobox", { name: "Type" })).toHaveTextContent(
       "noun",
     );
+  });
+
+  it("validates the full form, logs the normalized payload, shows a toast, and resets on submit", async () => {
+    const user = userEvent.setup();
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { fetchMock } = renderForm({
+      categoryData: categories,
+      wordData: words,
+      withToaster: true,
+    });
+
+    await user.type(screen.getByLabelText("Word"), "  STROM  ");
+    await user.type(screen.getByLabelText("Transcription"), "strom");
+    const importance = screen.getByLabelText("Importance");
+    fireEvent.change(importance, { target: { value: "75" } });
+
+    await openAddMeaning(user);
+    await fillMeaningDialog(user, {
+      type: "noun",
+      description: "  A building  ",
+      languageCode: "en",
+      translation: "  House  ",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Add translation" }));
+    const secondTranslation = translationRow(1);
+    await chooseSelectOption(
+      user,
+      await waitForLanguagesReady(secondTranslation),
+      "cs",
+    );
+    await user.type(
+      within(secondTranslation).getByLabelText("Translation"),
+      "  Dum  ",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(
+      within(tipRow(0)).getByLabelText("Description"),
+      "  Formal  ",
+    );
+    await user.type(
+      within(tipRow(0)).getByLabelText("Example"),
+      "  Dobrý den  ",
+    );
+    await user.click(screen.getByRole("button", { name: "Add tip" }));
+    await user.type(
+      within(tipRow(1)).getByLabelText("Description"),
+      "  Informal  ",
+    );
+    await user.type(within(tipRow(1)).getByLabelText("Example"), "  Ahoj  ");
+    await saveDialog(user);
+
+    await addMeaning(user, {
+      type: "verb",
+      description: "  To build  ",
+      languageCode: "en",
+      translation: "  Build  ",
+    });
+
+    await addQuote(user, "  Knowledge is power  ");
+    await addQuote(user, "  Time is money  ");
+    await addQuote(user, "  Practice makes perfect  ");
+    await addQuote(user, "  Stay hungry  ");
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    const metricsDialog = await screen.findByRole("dialog");
+    await within(metricsDialog).findByText("Food");
+    await user.type(
+      within(metricsDialog).getByLabelText("Relativity for Food"),
+      "80",
+    );
+    await user.type(
+      within(metricsDialog).getByLabelText("Relativity for Travel"),
+      "30",
+    );
+    await saveDialog(user);
+
+    await addSimilarWord(user, {
+      word: "tree",
+      difference: "  A tall plant  ",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(
+      await screen.findByText("Word added successfully"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(logSpy).toHaveBeenCalledTimes(1));
+    expect(logSpy).toHaveBeenCalledWith({
+      word: "strom",
+      importance: 75,
+      transcription: "strom",
+      meanings: [
+        {
+          image: expect.any(File),
+          type: "noun",
+          description: "A building",
+          order: 0,
+          translations: [
+            { languageId: "lang-en", translation: "house" },
+            { languageId: "lang-cs", translation: "dum" },
+          ],
+          tips: [
+            { description: "Formal", example: "Dobrý den", order: 0 },
+            { description: "Informal", example: "Ahoj", order: 1 },
+          ],
+        },
+        {
+          image: expect.any(File),
+          type: "verb",
+          description: "To build",
+          order: 1,
+          translations: [{ languageId: "lang-en", translation: "build" }],
+          tips: [],
+        },
+      ],
+      quotes: [
+        { quote: "Knowledge is power" },
+        { quote: "Time is money" },
+        { quote: "Practice makes perfect" },
+        { quote: "Stay hungry" },
+      ],
+      metrics: [
+        { categoryId: "cat-food", relativity: 80 },
+        { categoryId: "cat-travel", relativity: 30 },
+      ],
+      similarWords: [{ wordId: "word-tree", difference: "A tall plant" }],
+    });
+
+    expect(screen.getByLabelText("Word")).toHaveValue("");
+    expect(screen.getByLabelText("Transcription")).toHaveValue("");
+    expect(screen.getByLabelText("Importance")).toHaveValue(50);
+    expect(
+      screen.queryByRole("dialog", {
+        name: /meaning|quote|metrics|similar word/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Meanings" })).getByText(
+        "0 / 1 minimum",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Quotes" })).getByText(
+        "0 / 4 minimum",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Metrics" })).getByText(
+        "0 / 1 minimum",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Similar words" })).queryByText(
+        "tree",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+    const fetchCalls = fetchMock.mock.calls as unknown as Array<
+      [RequestInfo | URL, RequestInit?]
+    >;
+    for (const [input, init] of fetchCalls) {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      const pathname = new URL(url, "http://localhost").pathname;
+      expect([
+        "/api/categories",
+        "/api/languages",
+        "/api/words",
+      ]).toContain(pathname);
+      expect(init?.method ?? "GET").toBe("GET");
+    }
+  }, 30000);
+
+  it("shows field and section errors across the form on invalid submit without resetting", async () => {
+    const user = userEvent.setup();
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    renderForm({
+      categoryData: categories,
+      wordData: words,
+      withToaster: true,
+    });
+
+    await user.type(screen.getByLabelText("Word"), "   ");
+    const importance = screen.getByLabelText("Importance");
+    fireEvent.change(importance, { target: { value: "101" } });
+    await addSimilarWord(user);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(await screen.findByText("Word is required")).toBeInTheDocument();
+    expect(
+      screen.getByText("Transcription is required"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Meanings are missing")).toBeInTheDocument();
+    expect(
+      screen.getByText("At least 4 quotes are required"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Metrics are missing")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(importance).toHaveAttribute("aria-invalid", "true"),
+    );
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(
+        alerts.some((alert) => alert.textContent?.includes("100")),
+      ).toBe(true);
+    });
+    expect(screen.getByLabelText("Word")).toHaveValue("   ");
+    expect(screen.getByLabelText("Transcription")).toHaveValue("");
+    expect(importance).toHaveValue(101);
+    expect(
+      within(screen.getByRole("region", { name: "Similar words" })).getByText(
+        "tree",
+      ),
+    ).toBeInTheDocument();
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText("Word added successfully"),
+    ).not.toBeInTheDocument();
   });
 });

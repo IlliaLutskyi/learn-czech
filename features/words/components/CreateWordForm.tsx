@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import MeaningDialog from "./MeaningDialog";
 import MeaningsSection from "./MeaningsSection";
 import MetricsDialog from "./MetricsDialog";
@@ -79,10 +80,11 @@ const TextField = ({ control, name, label }: TextFieldProps) => (
 );
 
 const CreateWordForm = () => {
-  const { handleSubmit, control, formState, trigger } = useForm<CreateWord>({
-    resolver: zodResolver(CreateWordSchema),
-    defaultValues,
-  });
+  const { handleSubmit, control, formState, trigger, reset } =
+    useForm<CreateWord>({
+      resolver: zodResolver(CreateWordSchema),
+      defaultValues,
+    });
   const [meaningDialog, setMeaningDialog] = useState<DialogTarget | null>(
     null,
   );
@@ -113,8 +115,33 @@ const CreateWordForm = () => {
   });
   const { data: categories = [] } = useCategories();
 
-  function onSubmit() {
-    // Placeholder submit; the full submit flow is implemented in a later ticket.
+  function closeDialogs() {
+    setMeaningDialog(null);
+    setQuoteDialog(null);
+    setMetricsDialogOpen(false);
+    setSimilarWordDialog(null);
+  }
+
+  function onSubmit(values: CreateWord) {
+    const payload: CreateWord = {
+      ...values,
+      meanings: values.meanings.map((meaning, index) => ({
+        ...meaning,
+        order: index,
+        tips: meaning.tips.map((tip, tipIndex) => ({
+          ...tip,
+          order: tipIndex,
+        })),
+      })),
+    };
+
+    console.log(payload);
+    toast.add({
+      type: "success",
+      description: "Word added successfully",
+    });
+    closeDialogs();
+    reset(defaultValues);
   }
 
   function setMeanings(nextMeanings: CreateMeaning[]) {
