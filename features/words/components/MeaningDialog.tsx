@@ -26,7 +26,6 @@ const MeaningDialog = ({
   onSave,
 }: MeaningDialogProps) => {
   const isEditing = Boolean(initialMeaning);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent

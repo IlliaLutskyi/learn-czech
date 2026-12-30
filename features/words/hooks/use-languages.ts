@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
 
 export type Language = {
@@ -7,16 +8,10 @@ export type Language = {
   code: string;
 };
 
-export const LANGUAGES_ERROR_MESSAGE = "Failed to load languages";
-
 async function fetchLanguages(): Promise<Language[]> {
-  const response = await fetch("/api/languages");
+  const res = await api.get("/languages");
 
-  if (!response.ok) {
-    throw new Error(LANGUAGES_ERROR_MESSAGE);
-  }
-
-  return response.json() as Promise<Language[]>;
+  return res.data;
 }
 
 export function useLanguages() {

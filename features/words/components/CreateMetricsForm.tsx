@@ -15,15 +15,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  CATEGORIES_ERROR_MESSAGE,
-  useCategories,
-  type Category,
-} from "../hooks/use-categories";
-import {
-  CreateMetricSchema,
-  type CreateMetric,
-} from "../schemas/word.schema";
+import { useCategories, type Category } from "../hooks/use-categories";
+import { CreateMetricSchema, type CreateMetric } from "../schemas/word.schema";
 
 type MetricRow = {
   categoryId: string;
@@ -97,12 +90,7 @@ const CreateMetricsForm = ({
   onSave,
   onCancel,
 }: CreateMetricsFormProps) => {
-  const {
-    data: categories = [],
-    isPending,
-    isError,
-    error,
-  } = useCategories();
+  const { data: categories = [], isPending, isError, error } = useCategories();
   const { handleSubmit, control, formState, reset } =
     useForm<MetricsFormValues>({
       resolver: zodResolver(MetricsFormSchema),
@@ -139,7 +127,7 @@ const CreateMetricsForm = ({
       {isPending ? (
         <p className="text-xs text-muted-foreground">Loading categories...</p>
       ) : isError ? (
-        <FieldError>{error?.message ?? CATEGORIES_ERROR_MESSAGE}</FieldError>
+        <FieldError>{error?.message}</FieldError>
       ) : (
         <Table>
           <TableHeader>
@@ -190,9 +178,7 @@ const CreateMetricsForm = ({
                           }
                           onChange={(event) => {
                             const value = event.target.valueAsNumber;
-                            field.onChange(
-                              Number.isNaN(value) ? null : value,
-                            );
+                            field.onChange(Number.isNaN(value) ? null : value);
                           }}
                         />
                         {fieldState.error && (

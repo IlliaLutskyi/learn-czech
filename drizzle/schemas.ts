@@ -58,11 +58,12 @@ export const tips = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     description: text("description").notNull(),
     example: text("example").notNull(),
+    order: integer("order").notNull(),
     meaningId: uuid("meaning_id")
       .notNull()
       .references(() => meanings.id, { onDelete: "cascade" }),
   },
-  (t) => [index().on(t.meaningId)],
+  (t) => [index().on(t.meaningId), check("order-check", sql`${t.order} >= 0`)],
 );
 
 export const meanings = pgTable(
@@ -79,7 +80,7 @@ export const meanings = pgTable(
       .notNull()
       .references(() => words.id, { onDelete: "cascade" }),
   },
-  (t) => [index().on(t.wordId)],
+  (t) => [index().on(t.wordId), check("order-check", sql`${t.order} >= 0`)],
 );
 
 export const quotes = pgTable(

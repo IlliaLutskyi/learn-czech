@@ -14,11 +14,7 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  WORDS_ERROR_MESSAGE,
-  createWordLabelResolver,
-  useWords,
-} from "../hooks/use-words";
+import { createWordLabelResolver, useWords } from "../hooks/use-words";
 import {
   CreateSimilarWordSchema,
   type CreateSimilarWord,
@@ -35,12 +31,7 @@ const CreateSimilarWordForm = ({
   onSave,
   onCancel,
 }: CreateSimilarWordFormProps) => {
-  const {
-    data: words = [],
-    isPending,
-    isError,
-    error,
-  } = useWords();
+  const { data: words = [], isPending, isError, error } = useWords();
   const { handleSubmit, control, formState } = useForm<CreateSimilarWord>({
     resolver: zodResolver(CreateSimilarWordSchema),
     defaultValues: {
@@ -50,10 +41,7 @@ const CreateSimilarWordForm = ({
   });
 
   const wordIds = useMemo(() => words.map((word) => word.id), [words]);
-  const getWordLabel = useMemo(
-    () => createWordLabelResolver(words),
-    [words],
-  );
+  const getWordLabel = useMemo(() => createWordLabelResolver(words), [words]);
 
   function onSubmit(values: CreateSimilarWord) {
     onSave(CreateSimilarWordSchema.parse(values));
@@ -100,11 +88,7 @@ const CreateSimilarWordForm = ({
             {isPending && (
               <p className="text-xs text-muted-foreground">Loading words...</p>
             )}
-            {isError && (
-              <FieldError>
-                {error?.message ?? WORDS_ERROR_MESSAGE}
-              </FieldError>
-            )}
+            {isError && <FieldError>{error?.message}</FieldError>}
             {fieldState.error && (
               <FieldError>{fieldState.error.message}</FieldError>
             )}

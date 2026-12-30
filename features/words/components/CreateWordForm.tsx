@@ -2,13 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import {
-  Controller,
-  useFieldArray,
-  useForm,
-  useWatch,
-  type Control,
-} from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -30,6 +24,8 @@ import {
   type CreateSimilarWord,
   type CreateWord,
 } from "../schemas/word.schema";
+import TextField from "./TextField";
+import NumberField from "./NumberField";
 
 const defaultValues: CreateWord = {
   word: "",
@@ -39,12 +35,6 @@ const defaultValues: CreateWord = {
   quotes: [],
   metrics: [],
   similarWords: [],
-};
-
-type TextFieldProps = {
-  control: Control<CreateWord>;
-  name: "word" | "transcription";
-  label: string;
 };
 
 type DialogTarget = {
@@ -63,31 +53,14 @@ function removeAt<T>(items: T[], index: number) {
   return items.filter((_, currentIndex) => currentIndex !== index);
 }
 
-const TextField = ({ control, name, label }: TextFieldProps) => (
-  <Controller
-    control={control}
-    name={name}
-    render={({ field, fieldState }) => (
-      <Field data-invalid={!!fieldState.error}>
-        <FieldLabel htmlFor={name}>{label}</FieldLabel>
-        <Input id={name} aria-invalid={!!fieldState.error} {...field} />
-        {fieldState.error && (
-          <FieldError>{fieldState.error.message}</FieldError>
-        )}
-      </Field>
-    )}
-  />
-);
-
 const CreateWordForm = () => {
+  const { data: categories = [] } = useCategories();
   const { handleSubmit, control, formState, trigger, reset } =
     useForm<CreateWord>({
       resolver: zodResolver(CreateWordSchema),
       defaultValues,
     });
-  const [meaningDialog, setMeaningDialog] = useState<DialogTarget | null>(
-    null,
-  );
+  const [meaningDialog, setMeaningDialog] = useState<DialogTarget | null>(null);
   const [quoteDialog, setQuoteDialog] = useState<DialogTarget | null>(null);
   const [metricsDialogOpen, setMetricsDialogOpen] = useState(false);
   const [similarWordDialog, setSimilarWordDialog] =
@@ -113,7 +86,6 @@ const CreateWordForm = () => {
     control,
     name: "similarWords",
   });
-  const { data: categories = [] } = useCategories();
 
   function closeDialogs() {
     setMeaningDialog(null);
@@ -158,17 +130,13 @@ const CreateWordForm = () => {
     setMeanings(replaceAt(meanings, meaningDialog.index, meaning));
     setMeaningDialog(null);
 
-    if (formState.isSubmitted) {
-      void trigger("meanings");
-    }
+    if (formState.isSubmitted) trigger("meanings");
   }
 
   function handleRemoveMeaning(index: number) {
     setMeanings(removeAt(meanings, index));
 
-    if (formState.isSubmitted) {
-      void trigger("meanings");
-    }
+    if (formState.isSubmitted) trigger("meanings");
   }
 
   function handleSaveQuote(quote: CreateQuote) {
@@ -179,34 +147,26 @@ const CreateWordForm = () => {
     replaceQuotes(replaceAt(quotes, quoteDialog.index, quote));
     setQuoteDialog(null);
 
-    if (formState.isSubmitted) {
-      void trigger("quotes");
-    }
+    if (formState.isSubmitted) trigger("quotes");
   }
 
   function handleRemoveQuote(index: number) {
     replaceQuotes(removeAt(quotes, index));
 
-    if (formState.isSubmitted) {
-      void trigger("quotes");
-    }
+    if (formState.isSubmitted) trigger("quotes");
   }
 
   function handleSaveMetrics(nextMetrics: CreateMetric[]) {
     replaceMetrics(nextMetrics);
     setMetricsDialogOpen(false);
 
-    if (formState.isSubmitted) {
-      void trigger("metrics");
-    }
+    if (formState.isSubmitted) trigger("metrics");
   }
 
   function handleRemoveMetric(index: number) {
     replaceMetrics(removeAt(metrics, index));
 
-    if (formState.isSubmitted) {
-      void trigger("metrics");
-    }
+    if (formState.isSubmitted) trigger("metrics");
   }
 
   function handleSaveSimilarWord(similarWord: CreateSimilarWord) {
@@ -217,6 +177,7 @@ const CreateWordForm = () => {
     replaceSimilarWords(
       replaceAt(similarWords, similarWordDialog.index, similarWord),
     );
+
     setSimilarWordDialog(null);
   }
 
@@ -241,80 +202,50 @@ const CreateWordForm = () => {
             label="Transcription"
           />
 
-          <Controller
-            control={control}
-            name="importance"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={!!fieldState.error}>
-                <FieldLabel htmlFor="importance">Importance</FieldLabel>
-                <Input
-                  id="importance"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
-                  ref={field.ref}
-                  name={field.name}
-                  onBlur={field.onBlur}
-                  aria-invalid={!!fieldState.error}
-                  value={
-                    typeof field.value === "number" &&
-                    !Number.isNaN(field.value)
-                      ? field.value
-                      : ""
-                  }
-                  onChange={(event) => {
-                    const value = event.target.valueAsNumber;
-                    field.onChange(Number.isNaN(value) ? undefined : value);
-                  }}
-                />
-                {fieldState.error && (
-                  <FieldError>{fieldState.error.message}</FieldError>
-                )}
-              </Field>
-            )}
-          />
+          <NumberField control={control} name="importance" />
         </section>
 
-        <MeaningsSection
-          meanings={meanings}
-          error={
-            formState.errors.meanings?.root?.message ??
-            formState.errors.meanings?.message
-          }
-          onAdd={() => setMeaningDialog({ index: null })}
-          onEdit={(index) => setMeaningDialog({ index })}
-          onRemove={handleRemoveMeaning}
-        />
+        <section className="flex flex-col gap-6">
+          <MeaningsSection
+            meanings={meanings}
+            error={
+              formState.errors.meanings?.root?.message ??
+              formState.errors.meanings?.message
+            }
+            onAdd={() => setMeaningDialog({ index: null })}
+            onEdit={(index) => setMeaningDialog({ index })}
+            onRemove={handleRemoveMeaning}
+          />
 
-        <QuotesSection
-          quotes={quotes}
-          error={
-            formState.errors.quotes?.root?.message ??
-            formState.errors.quotes?.message
-          }
-          onAdd={() => setQuoteDialog({ index: null })}
-          onEdit={(index) => setQuoteDialog({ index })}
-          onRemove={handleRemoveQuote}
-        />
+          <QuotesSection
+            quotes={quotes}
+            error={
+              formState.errors.quotes?.root?.message ??
+              formState.errors.quotes?.message
+            }
+            onAdd={() => setQuoteDialog({ index: null })}
+            onEdit={(index) => setQuoteDialog({ index })}
+            onRemove={handleRemoveQuote}
+          />
 
-        <MetricsSection
-          metrics={metrics}
-          categories={categories}
-          error={
-            formState.errors.metrics?.root?.message ??
-            formState.errors.metrics?.message
-          }
-          onEdit={() => setMetricsDialogOpen(true)}
-          onRemove={handleRemoveMetric}
-        />
+          <MetricsSection
+            metrics={metrics}
+            categories={categories}
+            error={
+              formState.errors.metrics?.root?.message ??
+              formState.errors.metrics?.message
+            }
+            onEdit={() => setMetricsDialogOpen(true)}
+            onRemove={handleRemoveMetric}
+          />
 
-        <SimilarWordsSection
-          similarWords={similarWords}
-          onAdd={() => setSimilarWordDialog({ index: null })}
-          onEdit={(index) => setSimilarWordDialog({ index })}
-          onRemove={handleRemoveSimilarWord}
-        />
+          <SimilarWordsSection
+            similarWords={similarWords}
+            onAdd={() => setSimilarWordDialog({ index: null })}
+            onEdit={(index) => setSimilarWordDialog({ index })}
+            onRemove={handleRemoveSimilarWord}
+          />
+        </section>
 
         <Button type="submit" disabled={formState.isSubmitting}>
           Submit
@@ -348,9 +279,7 @@ const CreateWordForm = () => {
             }
           }}
           initialQuote={
-            quoteDialog.index === null
-              ? undefined
-              : quotes[quoteDialog.index]
+            quoteDialog.index === null ? undefined : quotes[quoteDialog.index]
           }
           onSave={handleSaveQuote}
         />
@@ -359,11 +288,7 @@ const CreateWordForm = () => {
       {metricsDialogOpen && (
         <MetricsDialog
           open
-          onOpenChange={(open) => {
-            if (!open) {
-              setMetricsDialogOpen(false);
-            }
-          }}
+          onOpenChange={setMetricsDialogOpen}
           initialMetrics={metrics}
           onSave={handleSaveMetrics}
         />

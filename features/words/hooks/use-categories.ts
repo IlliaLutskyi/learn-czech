@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
 
 export type Category = {
@@ -7,16 +8,9 @@ export type Category = {
   name: string;
 };
 
-export const CATEGORIES_ERROR_MESSAGE = "Failed to load categories";
-
 async function fetchCategories(): Promise<Category[]> {
-  const response = await fetch("/api/categories");
-
-  if (!response.ok) {
-    throw new Error(CATEGORIES_ERROR_MESSAGE);
-  }
-
-  return response.json() as Promise<Category[]>;
+  const res = await api.get("/categories");
+  return res.data;
 }
 
 export function useCategories() {

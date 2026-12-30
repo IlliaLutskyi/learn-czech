@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
 
 export type Word = {
@@ -7,16 +8,16 @@ export type Word = {
   word: string;
 };
 
-export const WORDS_ERROR_MESSAGE = "Failed to load words";
+const LIMIT = 5;
 
 async function fetchWords(): Promise<Word[]> {
-  const response = await fetch("/api/words");
+  const res = await api.get("/words", {
+    params: {
+      limit: LIMIT,
+    },
+  });
 
-  if (!response.ok) {
-    throw new Error(WORDS_ERROR_MESSAGE);
-  }
-
-  return response.json() as Promise<Word[]>;
+  return res.data;
 }
 
 export function useWords() {

@@ -47,8 +47,11 @@ const LoginForm = () => {
           router.push("/");
         },
       });
-
-    if (signIn.status == "needs_client_trust") return router.push("/verify");
+    console.log(signIn.status);
+    if (signIn.status == "needs_client_trust") {
+      await signIn.emailCode.sendCode({ emailAddress: data.email });
+      router.push("verify");
+    }
     if (signIn.status == "needs_second_factor") return router.push("/verify");
   }
 

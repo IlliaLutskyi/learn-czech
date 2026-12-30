@@ -10,11 +10,7 @@ import {
   type FieldPath,
 } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -25,11 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WordTypeSchema } from "@/types/word-type";
-import {
-  LANGUAGES_ERROR_MESSAGE,
-  useLanguages,
-  type Language,
-} from "../hooks/use-languages";
+import { useLanguages, type Language } from "../hooks/use-languages";
 import {
   CreateMeaningSchema,
   type CreateMeaning,
@@ -59,12 +51,7 @@ type TextInputFieldProps = {
   label: string;
 };
 
-const TextInputField = ({
-  control,
-  name,
-  id,
-  label,
-}: TextInputFieldProps) => (
+const TextInputField = ({ control, name, id, label }: TextInputFieldProps) => (
   <Controller
     control={control}
     name={name}
@@ -215,10 +202,11 @@ const LanguageSelect = ({
                     return "Languages unavailable";
                   }
 
-                  const language = languages.find(
-                    (item) => item.id === value,
+                  const language = languages.find((item) => item.id === value);
+                  return (
+                    language?.code ??
+                    (value ? String(value) : "Select language")
                   );
-                  return language?.code ?? (value ? String(value) : "Select language");
                 }}
               </SelectValue>
             </SelectTrigger>
@@ -375,11 +363,7 @@ const CreateMeaningForm = ({
           </Button>
         </div>
 
-        {isLanguagesError && (
-          <FieldError>
-            {languagesError?.message ?? LANGUAGES_ERROR_MESSAGE}
-          </FieldError>
-        )}
+        {isLanguagesError && <FieldError>{languagesError?.message}</FieldError>}
 
         <div className="flex flex-col gap-3">
           {translationFields.map((translationField, index) => (
