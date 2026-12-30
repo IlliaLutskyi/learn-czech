@@ -20,7 +20,10 @@ import {
   useCategories,
   type Category,
 } from "../hooks/use-categories";
-import type { CreateMetric } from "../schemas/word.schema";
+import {
+  CreateMetricSchema,
+  type CreateMetric,
+} from "../schemas/word.schema";
 
 type MetricRow = {
   categoryId: string;
@@ -36,15 +39,24 @@ const RELATIVITY_ERROR = "Relativity must be an integer from 0 to 100";
 const MetricsFormSchema = z
   .object({
     metrics: z.array(
-      z.object({
-        categoryId: z.string().min(1, "CategoryId is missing"),
-        relativity: z
-          .number()
-          .int(RELATIVITY_ERROR)
-          .min(0, RELATIVITY_ERROR)
-          .max(100, RELATIVITY_ERROR)
-          .nullable(),
-      }),
+      z
+        .object({
+          categoryId: CreateMetricSchema.shape.categoryId,
+          relativity: z.number().nullable(),
+        })
+        .superRefine((metric, ctx) => {
+          if (
+            metric.relativity !== null &&
+            !CreateMetricSchema.shape.relativity.safeParse(metric.relativity)
+              .success
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["relativity"],
+              message: RELATIVITY_ERROR,
+            });
+          }
+        }),
     ),
   })
   .superRefine(({ metrics }, ctx) => {

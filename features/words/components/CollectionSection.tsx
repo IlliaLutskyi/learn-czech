@@ -12,7 +12,7 @@ type CollectionSectionProps<T> = {
   minimum: number;
   error?: string;
   onAdd: () => void;
-  onEdit: (index: number) => void;
+  onEdit?: (index: number) => void;
   onRemove: (index: number) => void;
   renderSummary: (item: T) => ReactNode;
 };
@@ -58,14 +58,16 @@ function CollectionSection<T>({
                 {renderSummary(item)}
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onEdit(index)}
-                >
-                  Edit
-                </Button>
+                {onEdit && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onEdit(index)}
+                  >
+                    Edit
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="destructive"
