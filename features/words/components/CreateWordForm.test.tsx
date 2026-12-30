@@ -139,6 +139,35 @@ async function addQuote(
   await saveDialog(user);
 }
 
+async function openAddSimilarWord(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Add similar word" }));
+  const dialog = await screen.findByRole("dialog");
+  const search = within(dialog).getByRole("combobox", {
+    name: "Search words",
+  });
+  return { dialog, search };
+}
+
+async function waitForWordsReady(search: HTMLElement) {
+  await waitFor(() => expect(search).toBeEnabled());
+  return search;
+}
+
+async function addSimilarWord(
+  user: ReturnType<typeof userEvent.setup>,
+  {
+    word = "tree",
+    difference = "A tall plant",
+  }: { word?: string; difference?: string } = {},
+) {
+  const { dialog, search } = await openAddSimilarWord(user);
+  await waitForWordsReady(search);
+  await user.type(search, word);
+  await user.click(await screen.findByRole("option", { name: word }));
+  await user.type(within(dialog).getByLabelText("Difference"), difference);
+  await saveDialog(user);
+}
+
 async function openEditMeaningDialog(
   user: ReturnType<typeof userEvent.setup>,
 ) {
@@ -454,18 +483,14 @@ describe("CreateWordForm", () => {
     );
 
     renderWithQueryClient(<CreateWordForm />);
-    await user.click(screen.getByRole("button", { name: "Add similar word" }));
+    const { dialog, search } = await openAddSimilarWord(user);
 
-    const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByRole("heading", { name: "Add similar word" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText("Loading words..."),
     ).toBeInTheDocument();
-    const search = within(dialog).getByRole("combobox", {
-      name: "Search words",
-    });
     expect(search).toBeDisabled();
 
     await act(async () => {
@@ -482,12 +507,8 @@ describe("CreateWordForm", () => {
     const user = userEvent.setup();
     renderForm({ wordData: words });
 
-    await user.click(screen.getByRole("button", { name: "Add similar word" }));
-    const dialog = await screen.findByRole("dialog");
-    const search = await within(dialog).findByRole("combobox", {
-      name: "Search words",
-    });
-    await waitFor(() => expect(search).toBeEnabled());
+    const { dialog, search } = await openAddSimilarWord(user);
+    await waitForWordsReady(search);
 
     await user.type(search, "HO");
     expect(
@@ -533,12 +554,8 @@ describe("CreateWordForm", () => {
     const user = userEvent.setup();
     renderForm({ wordData: words });
 
-    await user.click(screen.getByRole("button", { name: "Add similar word" }));
-    const dialog = await screen.findByRole("dialog");
-    const search = await within(dialog).findByRole("combobox", {
-      name: "Search words",
-    });
-    await waitFor(() => expect(search).toBeEnabled());
+    const { dialog, search } = await openAddSimilarWord(user);
+    await waitForWordsReady(search);
 
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
@@ -552,21 +569,11 @@ describe("CreateWordForm", () => {
   it("edits a similar word with prefilled values, allows changing the word, and removes it", async () => {
     const user = userEvent.setup();
     renderForm({ wordData: words });
-
-    await user.click(screen.getByRole("button", { name: "Add similar word" }));
-    let dialog = await screen.findByRole("dialog");
-    const search = await within(dialog).findByRole("combobox", {
-      name: "Search words",
-    });
-    await waitFor(() => expect(search).toBeEnabled());
-    await user.type(search, "tree");
-    await user.click(await screen.findByRole("option", { name: "tree" }));
-    await user.type(within(dialog).getByLabelText("Difference"), "A tall plant");
-    await saveDialog(user);
+    await addSimilarWord(user);
 
     let region = screen.getByRole("region", { name: "Similar words" });
     await user.click(within(region).getByRole("button", { name: "Edit" }));
-    dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByRole("heading", { name: "Edit similar word" }),
     ).toBeInTheDocument();
@@ -608,15 +615,12 @@ describe("CreateWordForm", () => {
     );
 
     renderWithQueryClient(<CreateWordForm />);
-    await user.click(screen.getByRole("button", { name: "Add similar word" }));
-    const dialog = await screen.findByRole("dialog");
+    const { dialog, search } = await openAddSimilarWord(user);
 
     expect(
       await within(dialog).findByText("Failed to load words"),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("combobox", { name: "Search words" }),
-    ).toBeDisabled();
+    expect(search).toBeDisabled();
   });
 
   it("rejects a whitespace-only word", async () => {

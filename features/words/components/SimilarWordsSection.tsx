@@ -1,6 +1,6 @@
 "use client";
 
-import { useWords } from "../hooks/use-words";
+import { createWordLabelResolver, useWords } from "../hooks/use-words";
 import type { CreateSimilarWord } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 
@@ -18,7 +18,7 @@ const SimilarWordsSection = ({
   onRemove,
 }: SimilarWordsSectionProps) => {
   const { data: words = [] } = useWords();
-  const wordLabels = new Map(words.map((word) => [word.id, word.word]));
+  const getWordLabel = createWordLabelResolver(words);
 
   return (
     <CollectionSection
@@ -32,7 +32,7 @@ const SimilarWordsSection = ({
       renderSummary={(similarWord) => (
         <>
           <span className="text-xs font-medium">
-            {wordLabels.get(similarWord.wordId) ?? similarWord.wordId}
+            {getWordLabel(similarWord.wordId)}
           </span>
           <span className="truncate text-xs">{similarWord.difference}</span>
         </>

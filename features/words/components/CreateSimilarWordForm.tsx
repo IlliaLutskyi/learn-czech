@@ -14,7 +14,11 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { WORDS_ERROR_MESSAGE, useWords } from "../hooks/use-words";
+import {
+  WORDS_ERROR_MESSAGE,
+  createWordLabelResolver,
+  useWords,
+} from "../hooks/use-words";
 import {
   CreateSimilarWordSchema,
   type CreateSimilarWord,
@@ -46,14 +50,10 @@ const CreateSimilarWordForm = ({
   });
 
   const wordIds = useMemo(() => words.map((word) => word.id), [words]);
-  const wordLabels = useMemo(
-    () => new Map(words.map((word) => [word.id, word.word])),
+  const getWordLabel = useMemo(
+    () => createWordLabelResolver(words),
     [words],
   );
-
-  function getWordLabel(id: string) {
-    return wordLabels.get(id) ?? id;
-  }
 
   function onSubmit(values: CreateSimilarWord) {
     onSave(CreateSimilarWordSchema.parse(values));

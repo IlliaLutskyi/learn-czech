@@ -46,6 +46,10 @@ type TextFieldProps = {
   label: string;
 };
 
+type DialogTarget = {
+  index: number | null;
+};
+
 function replaceAt<T>(items: T[], index: number | null, item: T) {
   return index === null
     ? [...items, item]
@@ -79,16 +83,13 @@ const CreateWordForm = () => {
     resolver: zodResolver(CreateWordSchema),
     defaultValues,
   });
-  const [meaningDialog, setMeaningDialog] = useState<{
-    index: number | null;
-  } | null>(null);
-  const [quoteDialog, setQuoteDialog] = useState<{
-    index: number | null;
-  } | null>(null);
+  const [meaningDialog, setMeaningDialog] = useState<DialogTarget | null>(
+    null,
+  );
+  const [quoteDialog, setQuoteDialog] = useState<DialogTarget | null>(null);
   const [metricsDialogOpen, setMetricsDialogOpen] = useState(false);
-  const [similarWordDialog, setSimilarWordDialog] = useState<{
-    index: number | null;
-  } | null>(null);
+  const [similarWordDialog, setSimilarWordDialog] =
+    useState<DialogTarget | null>(null);
 
   const meanings = useWatch({ control, name: "meanings" }) ?? [];
   const { replace: replaceMeanings } = useFieldArray({
