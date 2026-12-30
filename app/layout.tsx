@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/AppSidebar";
+import ReactQuaryWrapper from "@/components/ReactQuaryWrapper";
 
 const merriweatherHeading = Merriweather({
   subsets: ["latin"],
@@ -35,15 +36,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        <ClerkProvider>
-          <SidebarProvider>
-            <AppSidebar />
-            <main className="flex flex-col">
-              <SidebarTrigger />
-              {children}
-            </main>
-          </SidebarProvider>
-        </ClerkProvider>
+        <ReactQuaryWrapper>
+          <ClerkProvider>
+            <SidebarProvider>
+              <AppSidebar />
+              <main className="w-full flex flex-col">
+                <SidebarTrigger />
+                {children}
+              </main>
+            </SidebarProvider>
+          </ClerkProvider>
+        </ReactQuaryWrapper>
         <Toaster />
       </body>
     </html>
