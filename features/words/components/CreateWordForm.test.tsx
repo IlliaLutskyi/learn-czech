@@ -19,9 +19,21 @@ const languages = [
   { id: "lang-cs", code: "cs" },
 ];
 
-function renderForm(languageData: unknown = languages) {
+const categories = [
+  { id: "cat-food", name: "Food" },
+  { id: "cat-travel", name: "Travel" },
+  { id: "cat-home", name: "Home" },
+];
+
+function renderForm({
+  languageData = languages,
+  categoryData = [],
+}: {
+  languageData?: unknown;
+  categoryData?: unknown;
+} = {}) {
   mockFetchJson({
-    "/api/categories": [],
+    "/api/categories": categoryData,
     "/api/languages": languageData,
     "/api/words": [],
   });
@@ -151,7 +163,11 @@ describe("CreateWordForm", () => {
       await screen.findByText("Transcription is required"),
     ).toBeInTheDocument();
     expect(await screen.findByText("Meanings are missing")).toBeInTheDocument();
-    expect(screen.getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Meanings" })).getByText(
+        "0 / 1 minimum",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the quotes minimum error and progress after submitting without quotes", async () => {
@@ -166,6 +182,245 @@ describe("CreateWordForm", () => {
     expect(screen.getByText("0 / 4 minimum")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add quote" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the metrics minimum error and progress after submitting without metrics", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(await screen.findByText("Metrics are missing")).toBeInTheDocument();
+    const metricsRegion = screen.getByRole("region", { name: "Metrics" });
+    expect(within(metricsRegion).getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByRole("button", { name: "Edit metrics" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders categories in the metrics table and saves only filled rows", async () => {
+    const user = userEvent.setup();
+    renderForm({ categoryData: categories });
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit metrics" }),
+    ).toBeInTheDocument();
+
+    const dialog = screen.getByRole("dialog");
+    expect(
+      await within(dialog).findByRole("columnheader", { name: "Name" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("columnheader", { name: "Relativity" }),
+    ).toBeInTheDocument();
+    expect(await within(dialog).findByText("Food")).toBeInTheDocument();
+    expect(within(dialog).getByText("Travel")).toBeInTheDocument();
+    expect(within(dialog).getByText("Home")).toBeInTheDocument();
+
+    await user.type(
+      within(dialog).getByLabelText("Relativity for Food"),
+      "80",
+    );
+    await user.type(
+      within(dialog).getByLabelText("Relativity for Home"),
+      "0",
+    );
+    await saveDialog(user);
+
+    const metricsRegion = screen.getByRole("region", { name: "Metrics" });
+    expect(
+      within(metricsRegion).getByText("Food → 80"),
+    ).toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByText("Home → 0"),
+    ).toBeInTheDocument();
+    expect(
+      within(metricsRegion).queryByText(/Travel/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByText("2 / 1 minimum"),
+    ).toBeInTheDocument();
+  });
+
+  it("blocks saving metrics when all cells are blank or a filled value is invalid", async () => {
+    const user = userEvent.setup();
+    renderForm({ categoryData: categories });
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Food");
+    const saveButton = within(dialog).getByRole("button", { name: "Save" });
+
+    await user.click(saveButton);
+    expect(
+      await within(dialog).findByText("Metrics are missing"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    const relativityInput = within(dialog).getByLabelText(
+      "Relativity for Food",
+    );
+    await user.type(relativityInput, "101");
+    await user.click(saveButton);
+    expect(
+      await within(dialog).findByText(
+        "Relativity must be an integer from 0 to 100",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    await user.clear(relativityInput);
+    await user.type(relativityInput, "25.5");
+    await user.click(saveButton);
+    expect(
+      await within(dialog).findByText(
+        "Relativity must be an integer from 0 to 100",
+      ),
+    ).toBeInTheDocument();
+
+    await user.clear(relativityInput);
+    await user.type(relativityInput, "50");
+    await saveDialog(user);
+    expect(screen.getByText("Food → 50")).toBeInTheDocument();
+  });
+
+  it("prefills saved metrics when editing and replaces the whole set on save", async () => {
+    const user = userEvent.setup();
+    renderForm({ categoryData: categories });
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    let dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Food");
+    await user.type(
+      within(dialog).getByLabelText("Relativity for Food"),
+      "80",
+    );
+    await user.type(
+      within(dialog).getByLabelText("Relativity for Travel"),
+      "30",
+    );
+    await saveDialog(user);
+
+    let metricsRegion = screen.getByRole("region", { name: "Metrics" });
+    expect(within(metricsRegion).getByText("Food → 80")).toBeInTheDocument();
+    expect(within(metricsRegion).getByText("Travel → 30")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Food");
+    await waitFor(() =>
+      expect(
+        within(dialog).getByLabelText("Relativity for Food"),
+      ).toHaveValue(80),
+    );
+    expect(
+      within(dialog).getByLabelText("Relativity for Travel"),
+    ).toHaveValue(30);
+    expect(
+      within(dialog).getByLabelText("Relativity for Home"),
+    ).toHaveValue(null);
+
+    const foodInput = within(dialog).getByLabelText("Relativity for Food");
+    const travelInput = within(dialog).getByLabelText(
+      "Relativity for Travel",
+    );
+    await user.clear(foodInput);
+    await user.clear(travelInput);
+    await user.type(travelInput, "55");
+    await saveDialog(user);
+
+    metricsRegion = screen.getByRole("region", { name: "Metrics" });
+    expect(within(metricsRegion).queryByText(/Food/)).not.toBeInTheDocument();
+    expect(within(metricsRegion).getByText("Travel → 55")).toBeInTheDocument();
+    expect(within(metricsRegion).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(metricsRegion).getByText("1 / 1 minimum")).toBeInTheDocument();
+  });
+
+  it("shows a loading state while categories are fetched and then renders the table", async () => {
+    const user = userEvent.setup();
+    let resolveCategories!: (response: Response) => void;
+    const categoriesResponse = new Promise<Response>((resolve) => {
+      resolveCategories = resolve;
+    });
+
+    mockFetch((pathname) =>
+      pathname === "/api/categories"
+        ? categoriesResponse
+        : jsonResponse([]),
+    );
+
+    renderWithQueryClient(<CreateWordForm />);
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(
+      within(dialog).getByText("Loading categories..."),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Save" }),
+    ).toBeDisabled();
+    expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveCategories(jsonResponse(categories));
+    });
+
+    expect(await within(dialog).findByText("Food")).toBeInTheDocument();
+    expect(within(dialog).getByRole("table")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Save" }),
+    ).toBeEnabled();
+  });
+
+  it("shows an error state when categories fail to load", async () => {
+    const user = userEvent.setup();
+    mockFetch((pathname) =>
+      pathname === "/api/categories"
+        ? jsonResponse({ message: "Server error" }, 500)
+        : jsonResponse([]),
+    );
+
+    renderWithQueryClient(<CreateWordForm />);
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(
+      await within(dialog).findByText("Failed to load categories"),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Save" }),
+    ).toBeDisabled();
+  });
+
+  it("removes a saved metric row and syncs the metrics error after submit", async () => {
+    const user = userEvent.setup();
+    renderForm({ categoryData: categories });
+
+    await user.click(screen.getByRole("button", { name: "Edit metrics" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Food");
+    await user.type(
+      within(dialog).getByLabelText("Relativity for Food"),
+      "80",
+    );
+    await saveDialog(user);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    const metricsRegion = screen.getByRole("region", { name: "Metrics" });
+    expect(
+      within(metricsRegion).queryByText("Metrics are missing"),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(metricsRegion).getByRole("button", { name: "Remove" }),
+    );
+    expect(within(metricsRegion).queryByText(/Food/)).not.toBeInTheDocument();
+    expect(within(metricsRegion).getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      await within(metricsRegion).findByText("Metrics are missing"),
     ).toBeInTheDocument();
   });
 
@@ -345,7 +600,11 @@ describe("CreateWordForm", () => {
     expect(
       screen.getByRole("button", { name: "Add meaning" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Meanings" })).getByText(
+        "0 / 1 minimum",
+      ),
+    ).toBeInTheDocument();
 
     await openAddMeaning(user);
     expect(
@@ -631,7 +890,11 @@ describe("CreateWordForm", () => {
     await user.click(screen.getByRole("button", { name: "Remove" }));
 
     expect(screen.queryByText("A building")).not.toBeInTheDocument();
-    expect(screen.getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Meanings" })).getByText(
+        "0 / 1 minimum",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add meaning" })).toBeInTheDocument();
   });
 

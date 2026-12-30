@@ -4,6 +4,7 @@ import z from "zod";
 const MAX_FILE_SIZE = 1024 * 1024 * 3; // 3 Mb
 export const MIN_MEANINGS = 1;
 export const MIN_QUOTES = 4;
+export const MIN_METRICS = 1;
 
 export const CreateMetricSchema = z.object({
   categoryId: z.string().min(1, "CategoryId is missing"),
@@ -57,7 +58,9 @@ export const CreateWordSchema = z.object({
   quotes: z
     .array(CreateQuoteSchema)
     .min(MIN_QUOTES, `At least ${MIN_QUOTES} quotes are required`),
-  metrics: z.array(CreateMetricSchema).min(1, "Metrics are missing"),
+  metrics: z
+    .array(CreateMetricSchema)
+    .min(MIN_METRICS, "Metrics are missing"),
   similarWords: z.array(CreateSimilarWordSchema),
 });
 

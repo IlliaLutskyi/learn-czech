@@ -14,11 +14,15 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import MeaningDialog from "./MeaningDialog";
 import MeaningsSection from "./MeaningsSection";
+import MetricsDialog from "./MetricsDialog";
+import MetricsSection from "./MetricsSection";
 import QuoteDialog from "./QuoteDialog";
 import QuotesSection from "./QuotesSection";
+import { useCategories } from "../hooks/use-categories";
 import {
   CreateWordSchema,
   type CreateMeaning,
+  type CreateMetric,
   type CreateQuote,
   type CreateWord,
 } from "../schemas/word.schema";
@@ -78,6 +82,7 @@ const CreateWordForm = () => {
   const [quoteDialog, setQuoteDialog] = useState<{
     index: number | null;
   } | null>(null);
+  const [metricsDialogOpen, setMetricsDialogOpen] = useState(false);
 
   const meanings = useWatch({ control, name: "meanings" }) ?? [];
   const { replace: replaceMeanings } = useFieldArray({
@@ -89,6 +94,12 @@ const CreateWordForm = () => {
     control,
     name: "quotes",
   });
+  const metrics = useWatch({ control, name: "metrics" }) ?? [];
+  const { replace: replaceMetrics } = useFieldArray({
+    control,
+    name: "metrics",
+  });
+  const { data: categories = [] } = useCategories();
 
   function onSubmit() {
     // Placeholder submit; the full submit flow is implemented in a later ticket.
@@ -139,6 +150,23 @@ const CreateWordForm = () => {
 
     if (formState.isSubmitted) {
       void trigger("quotes");
+    }
+  }
+
+  function handleSaveMetrics(nextMetrics: CreateMetric[]) {
+    replaceMetrics(nextMetrics);
+    setMetricsDialogOpen(false);
+
+    if (formState.isSubmitted) {
+      void trigger("metrics");
+    }
+  }
+
+  function handleRemoveMetric(index: number) {
+    replaceMetrics(removeAt(metrics, index));
+
+    if (formState.isSubmitted) {
+      void trigger("metrics");
     }
   }
 
@@ -216,6 +244,17 @@ const CreateWordForm = () => {
           onRemove={handleRemoveQuote}
         />
 
+        <MetricsSection
+          metrics={metrics}
+          categories={categories}
+          error={
+            formState.errors.metrics?.root?.message ??
+            formState.errors.metrics?.message
+          }
+          onEdit={() => setMetricsDialogOpen(true)}
+          onRemove={handleRemoveMetric}
+        />
+
         <Button type="submit" disabled={formState.isSubmitting}>
           Submit
         </Button>
@@ -253,6 +292,19 @@ const CreateWordForm = () => {
               : quotes[quoteDialog.index]
           }
           onSave={handleSaveQuote}
+        />
+      )}
+
+      {metricsDialogOpen && (
+        <MetricsDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setMetricsDialogOpen(false);
+            }
+          }}
+          initialMetrics={metrics}
+          onSave={handleSaveMetrics}
         />
       )}
     </>
