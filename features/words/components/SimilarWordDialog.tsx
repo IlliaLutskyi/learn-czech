@@ -10,7 +10,7 @@ import {
 import type { CreateSimilarWord } from "../schemas/word.schema";
 import CreateSimilarWordForm from "./CreateSimilarWordForm";
 
-type SimilarWordDialogProps = {
+type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialSimilarWord?: CreateSimilarWord;
@@ -22,7 +22,7 @@ const SimilarWordDialog = ({
   onOpenChange,
   initialSimilarWord,
   onSave,
-}: SimilarWordDialogProps) => {
+}: Props) => {
   const isEditing = Boolean(initialSimilarWord);
 
   return (

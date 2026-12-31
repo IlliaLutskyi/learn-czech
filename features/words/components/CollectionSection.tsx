@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 
-type CollectionSectionProps<T> = {
+type Props<T> = {
   headingId: string;
   title: string;
   addLabel: string;
@@ -28,7 +28,7 @@ function CollectionSection<T>({
   onEdit,
   onRemove,
   renderSummary,
-}: CollectionSectionProps<T>) {
+}: Props<T>) {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">

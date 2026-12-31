@@ -3,7 +3,7 @@
 import { MIN_QUOTES, type CreateQuote } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 
-type QuotesSectionProps = {
+type Props = {
   quotes: CreateQuote[];
   error?: string;
   onAdd: () => void;
@@ -17,7 +17,7 @@ const QuotesSection = ({
   onAdd,
   onEdit,
   onRemove,
-}: QuotesSectionProps) => {
+}: Props) => {
   return (
     <CollectionSection
       headingId="quotes-heading"

@@ -10,7 +10,7 @@ import {
 import type { CreateQuote } from "../schemas/word.schema";
 import CreateQuoteForm from "./CreateQuoteForm";
 
-type QuoteDialogProps = {
+type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialQuote?: CreateQuote;
@@ -22,7 +22,7 @@ const QuoteDialog = ({
   onOpenChange,
   initialQuote,
   onSave,
-}: QuoteDialogProps) => {
+}: Props) => {
   const isEditing = Boolean(initialQuote);
 
   return (

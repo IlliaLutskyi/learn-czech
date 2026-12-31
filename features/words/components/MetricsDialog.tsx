@@ -10,7 +10,7 @@ import {
 import type { CreateMetric } from "../schemas/word.schema";
 import CreateMetricsForm from "./CreateMetricsForm";
 
-type MetricsDialogProps = {
+type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMetrics?: CreateMetric[];
@@ -22,7 +22,7 @@ const MetricsDialog = ({
   onOpenChange,
   initialMetrics,
   onSave,
-}: MetricsDialogProps) => {
+}: Props) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent

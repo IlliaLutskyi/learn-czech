@@ -4,7 +4,7 @@ import type { Category } from "../../categories/hooks/use-categories";
 import { MIN_METRICS, type CreateMetric } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 
-type MetricsSectionProps = {
+type Props = {
   metrics: CreateMetric[];
   categories: Category[];
   error?: string;
@@ -18,7 +18,7 @@ const MetricsSection = ({
   error,
   onEdit,
   onRemove,
-}: MetricsSectionProps) => {
+}: Props) => {
   const categoryNames = new Map(
     categories.map((category) => [category.id, category.name]),
   );

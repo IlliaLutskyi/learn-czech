@@ -10,7 +10,7 @@ import {
   type CreateQuote,
 } from "../schemas/word.schema";
 
-type CreateQuoteFormProps = {
+type Props = {
   initialQuote?: CreateQuote;
   onSave: (quote: CreateQuote) => void;
   onCancel: () => void;
@@ -20,7 +20,7 @@ const CreateQuoteForm = ({
   initialQuote,
   onSave,
   onCancel,
-}: CreateQuoteFormProps) => {
+}: Props) => {
   const { handleSubmit, control, formState } = useForm<CreateQuote>({
     resolver: zodResolver(CreateQuoteSchema),
     defaultValues: {

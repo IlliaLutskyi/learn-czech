@@ -4,7 +4,7 @@ import { createWordLabelResolver, useWords } from "../hooks/use-words";
 import type { CreateSimilarWord } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 
-type SimilarWordsSectionProps = {
+type Props = {
   similarWords: CreateSimilarWord[];
   onAdd: () => void;
   onEdit: (index: number) => void;
@@ -16,7 +16,7 @@ const SimilarWordsSection = ({
   onAdd,
   onEdit,
   onRemove,
-}: SimilarWordsSectionProps) => {
+}: Props) => {
   const { data: words = [] } = useWords();
   const getWordLabel = createWordLabelResolver(words);
 

@@ -40,7 +40,7 @@ function buildMetricRows(
   }));
 }
 
-type CreateMetricsFormProps = {
+type Props = {
   initialMetrics?: CreateMetric[];
   onSave: (metrics: CreateMetric[]) => void;
   onCancel: () => void;
@@ -50,7 +50,7 @@ const CreateMetricsForm = ({
   initialMetrics,
   onSave,
   onCancel,
-}: CreateMetricsFormProps) => {
+}: Props) => {
   const { data, isPending, isError, error } = useCategories();
 
   const categories = data?.categories || [];

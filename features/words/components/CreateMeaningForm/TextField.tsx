@@ -3,19 +3,19 @@ import { Input } from "@/components/ui/input";
 import { Control, Controller, FieldPath } from "react-hook-form";
 import { CreateMeaning } from "../../schemas/word.schema";
 
-type TextInputFieldName =
+type FieldName =
   | `translations.${number}.translation`
   | `tips.${number}.description`
   | `tips.${number}.example`;
 
-type TextInputFieldProps = {
+type Props = {
   control: Control<CreateMeaning>;
-  name: Extract<TextInputFieldName, FieldPath<CreateMeaning>>;
+  name: Extract<FieldName, FieldPath<CreateMeaning>>;
   id: string;
   label: string;
 };
 
-const TextInputField = ({ control, name, id, label }: TextInputFieldProps) => (
+const TextInputField = ({ control, name, id, label }: Props) => (
   <Controller
     control={control}
     name={name}

@@ -3,7 +3,7 @@
 import { MIN_MEANINGS, type CreateMeaning } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 
-type MeaningsSectionProps = {
+type Props = {
   meanings: CreateMeaning[];
   error?: string;
   onAdd: () => void;
@@ -17,7 +17,7 @@ const MeaningsSection = ({
   onAdd,
   onEdit,
   onRemove,
-}: MeaningsSectionProps) => {
+}: Props) => {
   return (
     <CollectionSection
       headingId="meanings-heading"

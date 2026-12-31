@@ -10,7 +10,7 @@ import {
 import type { CreateMeaning } from "../schemas/word.schema";
 import CreateMeaningForm from "./CreateMeaningForm/CreateMeaningForm";
 
-type MeaningDialogProps = {
+type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMeaning?: CreateMeaning;
@@ -24,7 +24,7 @@ const MeaningDialog = ({
   initialMeaning,
   order,
   onSave,
-}: MeaningDialogProps) => {
+}: Props) => {
   const isEditing = Boolean(initialMeaning);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -20,7 +20,7 @@ import {
   type CreateSimilarWord,
 } from "../schemas/word.schema";
 
-type CreateSimilarWordFormProps = {
+type Props = {
   initialSimilarWord?: CreateSimilarWord;
   onSave: (similarWord: CreateSimilarWord) => void;
   onCancel: () => void;
@@ -30,7 +30,7 @@ const CreateSimilarWordForm = ({
   initialSimilarWord,
   onSave,
   onCancel,
-}: CreateSimilarWordFormProps) => {
+}: Props) => {
   const { data: words = [], isPending, isError, error } = useWords();
   const { handleSubmit, control, formState } = useForm<CreateSimilarWord>({
     resolver: zodResolver(CreateSimilarWordSchema),
