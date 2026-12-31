@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { CreateMeaning } from "../schemas/word.schema";
-import CreateMeaningForm from "./CreateMeaningForm";
+import CreateMeaningForm from "./CreateMeaningForm/CreateMeaningForm";
 
 type MeaningDialogProps = {
   open: boolean;

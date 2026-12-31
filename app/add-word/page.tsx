@@ -1,4 +1,4 @@
-import CreateWordForm from "@/features/words/components/CreateWordForm";
+import CreateWordForm from "@/features/words/components/CreateWordForm/CreateWordForm";
 
 const AddWordPage = () => {
   return (

@@ -8,7 +8,7 @@ export const MIN_METRICS = 1;
 
 export const CreateMetricSchema = z.object({
   categoryId: z.string().min(1, "CategoryId is missing"),
-  relativity: z.int().min(0).max(100),
+  relativity: z.int().min(0).max(100).nullable(),
 });
 
 export const CreateTipSchema = z.object({
@@ -58,9 +58,7 @@ export const CreateWordSchema = z.object({
   quotes: z
     .array(CreateQuoteSchema)
     .min(MIN_QUOTES, `At least ${MIN_QUOTES} quotes are required`),
-  metrics: z
-    .array(CreateMetricSchema)
-    .min(MIN_METRICS, "Metrics are missing"),
+  metrics: z.array(CreateMetricSchema).min(MIN_METRICS, "Metrics are missing"),
   similarWords: z.array(CreateSimilarWordSchema),
 });
 

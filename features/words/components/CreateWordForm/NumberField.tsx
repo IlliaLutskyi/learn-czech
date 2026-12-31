@@ -1,5 +1,5 @@
 import { Control, Controller, Path } from "react-hook-form";
-import { CreateWord } from "../schemas/word.schema";
+import { CreateWord } from "../../schemas/word.schema";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 

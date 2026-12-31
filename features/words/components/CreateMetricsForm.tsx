@@ -15,57 +15,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCategories, type Category } from "../hooks/use-categories";
+import {
+  useCategories,
+  type Category,
+} from "../../categories/hooks/use-categories";
 import { CreateMetricSchema, type CreateMetric } from "../schemas/word.schema";
 
-type MetricRow = {
-  categoryId: string;
-  relativity: number | null;
-};
-
-type MetricsFormValues = {
-  metrics: MetricRow[];
-};
-
-const RELATIVITY_ERROR = "Relativity must be an integer from 0 to 100";
-
-const MetricsFormSchema = z
-  .object({
-    metrics: z.array(
-      z
-        .object({
-          categoryId: CreateMetricSchema.shape.categoryId,
-          relativity: z.number().nullable(),
-        })
-        .superRefine((metric, ctx) => {
-          if (
-            metric.relativity !== null &&
-            !CreateMetricSchema.shape.relativity.safeParse(metric.relativity)
-              .success
-          ) {
-            ctx.addIssue({
-              code: "custom",
-              path: ["relativity"],
-              message: RELATIVITY_ERROR,
-            });
-          }
-        }),
-    ),
-  })
-  .superRefine(({ metrics }, ctx) => {
-    if (!metrics.some((metric) => metric.relativity !== null)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["metrics"],
-        message: "Metrics are missing",
-      });
-    }
-  });
+const MetricsFormSchema = z.object({ metrics: z.array(CreateMetricSchema) });
 
 function buildMetricRows(
   categories: Category[],
   initialMetrics?: CreateMetric[],
-): MetricRow[] {
+) {
   const existingRelativity = new Map(
     (initialMetrics ?? []).map((metric) => [
       metric.categoryId,
@@ -90,14 +51,15 @@ const CreateMetricsForm = ({
   onSave,
   onCancel,
 }: CreateMetricsFormProps) => {
-  const { data: categories = [], isPending, isError, error } = useCategories();
-  const { handleSubmit, control, formState, reset } =
-    useForm<MetricsFormValues>({
-      resolver: zodResolver(MetricsFormSchema),
-      defaultValues: {
-        metrics: buildMetricRows(categories, initialMetrics),
-      },
-    });
+  const { data, isPending, isError, error } = useCategories();
+
+  const categories = data?.categories || [];
+  const { handleSubmit, control, formState, reset } = useForm({
+    resolver: zodResolver(MetricsFormSchema),
+    defaultValues: {
+      metrics: buildMetricRows(categories, initialMetrics),
+    },
+  });
 
   useEffect(() => {
     if (!isPending && !isError) {
@@ -105,9 +67,8 @@ const CreateMetricsForm = ({
     }
   }, [categories, initialMetrics, isError, isPending, reset]);
 
-  function onSubmit(values: MetricsFormValues) {
-    const parsed = MetricsFormSchema.parse(values);
-    const metrics = parsed.metrics.flatMap(({ categoryId, relativity }) =>
+  function onSubmit(data: z.infer<typeof MetricsFormSchema>) {
+    const metrics = data.metrics.flatMap(({ categoryId, relativity }) =>
       relativity === null ? [] : [{ categoryId, relativity }],
     );
 

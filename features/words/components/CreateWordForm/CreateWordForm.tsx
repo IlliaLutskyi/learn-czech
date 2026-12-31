@@ -2,20 +2,18 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import MeaningDialog from "./MeaningDialog";
-import MeaningsSection from "./MeaningsSection";
-import MetricsDialog from "./MetricsDialog";
-import MetricsSection from "./MetricsSection";
-import QuoteDialog from "./QuoteDialog";
-import QuotesSection from "./QuotesSection";
-import SimilarWordDialog from "./SimilarWordDialog";
-import SimilarWordsSection from "./SimilarWordsSection";
-import { useCategories } from "../hooks/use-categories";
+import MeaningDialog from "../MeaningDialog";
+import MeaningsSection from "../MeaningsSection";
+import MetricsDialog from "../MetricsDialog";
+import MetricsSection from "../MetricsSection";
+import QuoteDialog from "../QuoteDialog";
+import QuotesSection from "../QuotesSection";
+import SimilarWordDialog from "../SimilarWordDialog";
+import SimilarWordsSection from "../SimilarWordsSection";
+import { useCategories } from "../../../categories/hooks/use-categories";
 import {
   CreateWordSchema,
   type CreateMeaning,
@@ -23,7 +21,7 @@ import {
   type CreateQuote,
   type CreateSimilarWord,
   type CreateWord,
-} from "../schemas/word.schema";
+} from "../../schemas/word.schema";
 import TextField from "./TextField";
 import NumberField from "./NumberField";
 
@@ -54,7 +52,8 @@ function removeAt<T>(items: T[], index: number) {
 }
 
 const CreateWordForm = () => {
-  const { data: categories = [] } = useCategories();
+  const { data } = useCategories();
+
   const { handleSubmit, control, formState, trigger, reset } =
     useForm<CreateWord>({
       resolver: zodResolver(CreateWordSchema),
@@ -230,7 +229,7 @@ const CreateWordForm = () => {
 
           <MetricsSection
             metrics={metrics}
-            categories={categories}
+            categories={data?.categories || []}
             error={
               formState.errors.metrics?.root?.message ??
               formState.errors.metrics?.message

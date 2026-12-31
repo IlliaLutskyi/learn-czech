@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  serverExternalPackages: ["drizzle-orm"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

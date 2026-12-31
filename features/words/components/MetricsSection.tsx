@@ -1,6 +1,6 @@
 "use client";
 
-import type { Category } from "../hooks/use-categories";
+import type { Category } from "../../categories/hooks/use-categories";
 import { MIN_METRICS, type CreateMetric } from "../schemas/word.schema";
 import CollectionSection from "./CollectionSection";
 

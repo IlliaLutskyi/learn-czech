@@ -1,3 +1,4 @@
+import { api } from "@/lib/axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
@@ -46,6 +47,11 @@ export function getRequestPathname(input: RequestInfo | URL) {
 export function mockFetch(
   handler: (pathname: string) => Response | Promise<Response>,
 ) {
+  // jsdom uses Axios's XHR adapter by default. Route hooks through the fetch
+  // adapter so the existing fetch mocks intercept their requests.
+  api.defaults.adapter = "fetch";
+  api.defaults.baseURL = "http://localhost/api";
+
   const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
     handler(getRequestPathname(input)),
   );

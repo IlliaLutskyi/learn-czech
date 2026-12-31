@@ -1,17 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useRef } from "react";
-import {
-  Controller,
-  useFieldArray,
-  useForm,
-  type Control,
-  type FieldPath,
-} from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -21,13 +13,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WordTypeSchema } from "@/types/word-type";
-import { useLanguages, type Language } from "../hooks/use-languages";
+import { useLanguages } from "../../../languages/hooks/use-languages";
 import {
   CreateMeaningSchema,
   type CreateMeaning,
-} from "../schemas/word.schema";
+} from "../../schemas/word.schema";
+import LanguageSelect from "./LanguageSelect";
+import ImageField from "./ImageField";
+import TextInputField from "./TextField";
 
-type CreateMeaningFormProps = {
+type Props = {
   initialMeaning?: CreateMeaning;
   order: number;
   onSave: (meaning: CreateMeaning) => void;
@@ -39,202 +34,14 @@ const wordTypeItems = WordTypeSchema.options.map((type) => ({
   label: type,
 }));
 
-type TextInputFieldName =
-  | `translations.${number}.translation`
-  | `tips.${number}.description`
-  | `tips.${number}.example`;
-
-type TextInputFieldProps = {
-  control: Control<CreateMeaning>;
-  name: Extract<TextInputFieldName, FieldPath<CreateMeaning>>;
-  id: string;
-  label: string;
-};
-
-const TextInputField = ({ control, name, id, label }: TextInputFieldProps) => (
-  <Controller
-    control={control}
-    name={name}
-    render={({ field, fieldState }) => (
-      <Field data-invalid={!!fieldState.error}>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input id={id} aria-invalid={!!fieldState.error} {...field} />
-        {fieldState.error && (
-          <FieldError>{fieldState.error.message}</FieldError>
-        )}
-      </Field>
-    )}
-  />
-);
-
-const ImagePreview = ({ file }: { file: File }) => {
-  const previewUrl = useMemo(() => {
-    if (typeof URL.createObjectURL !== "function") {
-      return undefined;
-    }
-
-    try {
-      return URL.createObjectURL(file);
-    } catch {
-      return undefined;
-    }
-  }, [file]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
-
-  return (
-    <div className="flex items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element -- blob preview URLs are local and unoptimized */}
-      <img
-        src={previewUrl}
-        alt="Meaning image preview"
-        className="size-16 border border-border object-cover"
-      />
-      <span className="text-xs text-muted-foreground">{file.name}</span>
-    </div>
-  );
-};
-
-const ImageField = ({ control }: { control: Control<CreateMeaning> }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  return (
-    <Controller
-      control={control}
-      name="image"
-      render={({ field, fieldState }) => {
-        const image = field.value instanceof File ? field.value : undefined;
-
-        return (
-          <Field data-invalid={!!fieldState.error}>
-            <FieldLabel htmlFor="meaning-image">Image</FieldLabel>
-            <Input
-              id="meaning-image"
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              name={field.name}
-              aria-invalid={!!fieldState.error}
-              onBlur={field.onBlur}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                field.onChange(file ?? undefined);
-              }}
-            />
-            {image && (
-              <div className="flex items-center justify-between gap-2">
-                <ImagePreview file={image} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    field.onChange(undefined);
-                    if (inputRef.current) {
-                      inputRef.current.value = "";
-                    }
-                  }}
-                >
-                  Clear image
-                </Button>
-              </div>
-            )}
-            {fieldState.error && (
-              <FieldError>{fieldState.error.message}</FieldError>
-            )}
-          </Field>
-        );
-      }}
-    />
-  );
-};
-
-const LanguageSelect = ({
-  control,
-  index,
-  languages,
-  isLoading,
-  isError,
-}: {
-  control: Control<CreateMeaning>;
-  index: number;
-  languages: Language[];
-  isLoading: boolean;
-  isError: boolean;
-}) => {
-  const inputId = `translation-language-${index}`;
-  const items = languages.map((language) => ({
-    value: language.id,
-    label: language.code,
-  }));
-
-  return (
-    <Controller
-      control={control}
-      name={`translations.${index}.languageId`}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={!!fieldState.error}>
-          <FieldLabel htmlFor={inputId}>Language</FieldLabel>
-          <Select
-            items={items}
-            value={field.value || null}
-            onValueChange={(value) => field.onChange(value ?? "")}
-            disabled={isLoading || isError}
-          >
-            <SelectTrigger
-              id={inputId}
-              className="w-full"
-              aria-invalid={!!fieldState.error}
-            >
-              <SelectValue>
-                {(value) => {
-                  if (isLoading) {
-                    return "Loading languages...";
-                  }
-
-                  if (isError) {
-                    return "Languages unavailable";
-                  }
-
-                  const language = languages.find((item) => item.id === value);
-                  return (
-                    language?.code ??
-                    (value ? String(value) : "Select language")
-                  );
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {fieldState.error && (
-            <FieldError>{fieldState.error.message}</FieldError>
-          )}
-        </Field>
-      )}
-    />
-  );
-};
-
 const CreateMeaningForm = ({
   initialMeaning,
   order,
   onSave,
   onCancel,
-}: CreateMeaningFormProps) => {
+}: Props) => {
   const {
-    data: languages = [],
+    data,
     isPending: isLanguagesLoading,
     isError: isLanguagesError,
     error: languagesError,
@@ -376,7 +183,7 @@ const CreateMeaningForm = ({
               <LanguageSelect
                 control={control}
                 index={index}
-                languages={languages}
+                languages={data?.languages || []}
                 isLoading={isLanguagesLoading}
                 isError={isLanguagesError}
               />

@@ -9,7 +9,7 @@ import {
   mockFetch,
   mockFetchJson,
   renderWithQueryClient,
-} from "../test-utils";
+} from "./test-utils";
 
 const languages = [
   { id: "lang-en", code: "en" },
@@ -178,9 +178,7 @@ async function addSimilarWord(
   await saveDialog(user);
 }
 
-async function openEditMeaningDialog(
-  user: ReturnType<typeof userEvent.setup>,
-) {
+async function openEditMeaningDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Edit" }));
   await screen.findByRole("heading", { name: "Edit meaning" });
 }
@@ -195,9 +193,7 @@ describe("CreateWordForm", () => {
     expect(screen.getByLabelText("Word")).toHaveValue("");
     expect(screen.getByLabelText("Transcription")).toHaveValue("");
     expect(screen.getByLabelText("Importance")).toHaveValue(50);
-    expect(
-      screen.getByRole("button", { name: "Submit" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
   });
 
   it("shows required errors when submitting an empty form", async () => {
@@ -219,7 +215,9 @@ describe("CreateWordForm", () => {
     const similarWordsRegion = screen.getByRole("region", {
       name: "Similar words",
     });
-    expect(within(similarWordsRegion).queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      within(similarWordsRegion).queryByRole("alert"),
+    ).not.toBeInTheDocument();
     expect(
       within(similarWordsRegion).getByRole("button", {
         name: "Add similar word",
@@ -250,7 +248,9 @@ describe("CreateWordForm", () => {
 
     expect(await screen.findByText("Metrics are missing")).toBeInTheDocument();
     const metricsRegion = screen.getByRole("region", { name: "Metrics" });
-    expect(within(metricsRegion).getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByText("0 / 1 minimum"),
+    ).toBeInTheDocument();
     expect(
       within(metricsRegion).getByRole("button", { name: "Edit metrics" }),
     ).toBeInTheDocument();
@@ -276,26 +276,14 @@ describe("CreateWordForm", () => {
     expect(within(dialog).getByText("Travel")).toBeInTheDocument();
     expect(within(dialog).getByText("Home")).toBeInTheDocument();
 
-    await user.type(
-      within(dialog).getByLabelText("Relativity for Food"),
-      "80",
-    );
-    await user.type(
-      within(dialog).getByLabelText("Relativity for Home"),
-      "0",
-    );
+    await user.type(within(dialog).getByLabelText("Relativity for Food"), "80");
+    await user.type(within(dialog).getByLabelText("Relativity for Home"), "0");
     await saveDialog(user);
 
     const metricsRegion = screen.getByRole("region", { name: "Metrics" });
-    expect(
-      within(metricsRegion).getByText("Food → 80"),
-    ).toBeInTheDocument();
-    expect(
-      within(metricsRegion).getByText("Home → 0"),
-    ).toBeInTheDocument();
-    expect(
-      within(metricsRegion).queryByText(/Travel/),
-    ).not.toBeInTheDocument();
+    expect(within(metricsRegion).getByText("Food → 80")).toBeInTheDocument();
+    expect(within(metricsRegion).getByText("Home → 0")).toBeInTheDocument();
+    expect(within(metricsRegion).queryByText(/Travel/)).not.toBeInTheDocument();
     expect(
       within(metricsRegion).getByText("2 / 1 minimum"),
     ).toBeInTheDocument();
@@ -350,10 +338,7 @@ describe("CreateWordForm", () => {
     await user.click(screen.getByRole("button", { name: "Edit metrics" }));
     let dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Food");
-    await user.type(
-      within(dialog).getByLabelText("Relativity for Food"),
-      "80",
-    );
+    await user.type(within(dialog).getByLabelText("Relativity for Food"), "80");
     await user.type(
       within(dialog).getByLabelText("Relativity for Travel"),
       "30",
@@ -368,21 +353,19 @@ describe("CreateWordForm", () => {
     dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Food");
     await waitFor(() =>
-      expect(
-        within(dialog).getByLabelText("Relativity for Food"),
-      ).toHaveValue(80),
+      expect(within(dialog).getByLabelText("Relativity for Food")).toHaveValue(
+        80,
+      ),
     );
-    expect(
-      within(dialog).getByLabelText("Relativity for Travel"),
-    ).toHaveValue(30);
-    expect(
-      within(dialog).getByLabelText("Relativity for Home"),
-    ).toHaveValue(null);
+    expect(within(dialog).getByLabelText("Relativity for Travel")).toHaveValue(
+      30,
+    );
+    expect(within(dialog).getByLabelText("Relativity for Home")).toHaveValue(
+      null,
+    );
 
     const foodInput = within(dialog).getByLabelText("Relativity for Food");
-    const travelInput = within(dialog).getByLabelText(
-      "Relativity for Travel",
-    );
+    const travelInput = within(dialog).getByLabelText("Relativity for Travel");
     await user.clear(foodInput);
     await user.clear(travelInput);
     await user.type(travelInput, "55");
@@ -392,7 +375,9 @@ describe("CreateWordForm", () => {
     expect(within(metricsRegion).queryByText(/Food/)).not.toBeInTheDocument();
     expect(within(metricsRegion).getByText("Travel → 55")).toBeInTheDocument();
     expect(within(metricsRegion).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(metricsRegion).getByText("1 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByText("1 / 1 minimum"),
+    ).toBeInTheDocument();
   });
 
   it("shows a loading state while categories are fetched and then renders the table", async () => {
@@ -403,9 +388,7 @@ describe("CreateWordForm", () => {
     });
 
     mockFetch((pathname) =>
-      pathname === "/api/categories"
-        ? categoriesResponse
-        : jsonResponse([]),
+      pathname === "/api/categories" ? categoriesResponse : jsonResponse([]),
     );
 
     renderWithQueryClient(<CreateWordForm />);
@@ -415,9 +398,7 @@ describe("CreateWordForm", () => {
     expect(
       within(dialog).getByText("Loading categories..."),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Save" }),
-    ).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
 
     await act(async () => {
@@ -426,9 +407,7 @@ describe("CreateWordForm", () => {
 
     expect(await within(dialog).findByText("Food")).toBeInTheDocument();
     expect(within(dialog).getByRole("table")).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Save" }),
-    ).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("shows an error state when categories fail to load", async () => {
@@ -444,12 +423,10 @@ describe("CreateWordForm", () => {
     const dialog = await screen.findByRole("dialog");
 
     expect(
-      await within(dialog).findByText("Failed to load categories"),
+      await within(dialog).findByText("Request failed with status code 500"),
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Save" }),
-    ).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("removes a saved metric row and syncs the metrics error after submit", async () => {
@@ -459,10 +436,7 @@ describe("CreateWordForm", () => {
     await user.click(screen.getByRole("button", { name: "Edit metrics" }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Food");
-    await user.type(
-      within(dialog).getByLabelText("Relativity for Food"),
-      "80",
-    );
+    await user.type(within(dialog).getByLabelText("Relativity for Food"), "80");
     await saveDialog(user);
 
     await user.click(screen.getByRole("button", { name: "Submit" }));
@@ -475,7 +449,9 @@ describe("CreateWordForm", () => {
       within(metricsRegion).getByRole("button", { name: "Remove" }),
     );
     expect(within(metricsRegion).queryByText(/Food/)).not.toBeInTheDocument();
-    expect(within(metricsRegion).getByText("0 / 1 minimum")).toBeInTheDocument();
+    expect(
+      within(metricsRegion).getByText("0 / 1 minimum"),
+    ).toBeInTheDocument();
     expect(
       await within(metricsRegion).findByText("Metrics are missing"),
     ).toBeInTheDocument();
@@ -498,9 +474,7 @@ describe("CreateWordForm", () => {
     expect(
       within(dialog).getByRole("heading", { name: "Add similar word" }),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Loading words..."),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Loading words...")).toBeInTheDocument();
     expect(search).toBeDisabled();
 
     await act(async () => {
@@ -551,13 +525,13 @@ describe("CreateWordForm", () => {
     const region = screen.getByRole("region", { name: "Similar words" });
     expect(within(region).getByText("tree")).toBeInTheDocument();
     expect(within(region).getByText("A tall plant")).toBeInTheDocument();
-    expect(within(region).getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(
+      within(region).getByRole("button", { name: "Edit" }),
+    ).toBeInTheDocument();
     expect(
       within(region).getByRole("button", { name: "Remove" }),
     ).toBeInTheDocument();
-    expect(
-      within(region).queryByText(/minimum/),
-    ).not.toBeInTheDocument();
+    expect(within(region).queryByText(/minimum/)).not.toBeInTheDocument();
   });
 
   it("shows an inline error when saving a similar word without choosing a word", async () => {
@@ -628,7 +602,7 @@ describe("CreateWordForm", () => {
     const { dialog, search } = await openAddSimilarWord(user);
 
     expect(
-      await within(dialog).findByText("Failed to load words"),
+      await within(dialog).findByText("Request failed with status code 500"),
     ).toBeInTheDocument();
     expect(search).toBeDisabled();
   });
@@ -660,9 +634,9 @@ describe("CreateWordForm", () => {
     );
     await waitFor(() => {
       const alerts = screen.getAllByRole("alert");
-      expect(
-        alerts.some((alert) => alert.textContent?.includes("100")),
-      ).toBe(true);
+      expect(alerts.some((alert) => alert.textContent?.includes("100"))).toBe(
+        true,
+      );
     });
   });
 
@@ -676,7 +650,9 @@ describe("CreateWordForm", () => {
     await addMeaning(user);
 
     await waitFor(() =>
-      expect(screen.queryByText("Meanings are missing")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText("Meanings are missing"),
+      ).not.toBeInTheDocument(),
     );
   });
 
@@ -895,15 +871,15 @@ describe("CreateWordForm", () => {
     await openEditMeaningDialog(user);
 
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(2);
-    expect(
-      within(tipRow(0)).getByLabelText("Description"),
-    ).toHaveValue("Used in greetings");
+    expect(within(tipRow(0)).getByLabelText("Description")).toHaveValue(
+      "Used in greetings",
+    );
     expect(within(tipRow(0)).getByLabelText("Example")).toHaveValue(
       "Dobrý den",
     );
-    expect(
-      within(tipRow(1)).getByLabelText("Description"),
-    ).toHaveValue("Informal");
+    expect(within(tipRow(1)).getByLabelText("Description")).toHaveValue(
+      "Informal",
+    );
     expect(within(tipRow(1)).getByLabelText("Example")).toHaveValue("Ahoj");
     expect(
       screen.queryByRole("spinbutton", { name: /order/i }),
@@ -946,7 +922,10 @@ describe("CreateWordForm", () => {
       "Informal",
     );
     await user.clear(within(tipRow(0)).getByLabelText("Description"));
-    await user.type(within(tipRow(0)).getByLabelText("Description"), " Updated ");
+    await user.type(
+      within(tipRow(0)).getByLabelText("Description"),
+      " Updated ",
+    );
     await saveDialog(user);
     await openEditMeaningDialog(user);
     expect(screen.getAllByRole("group", { name: /^Tip \d+$/ })).toHaveLength(1);
@@ -998,9 +977,9 @@ describe("CreateWordForm", () => {
     expect(screen.getByText("first.png")).toBeInTheDocument();
 
     await user.upload(imageInput, imageFile("second.png"));
-    expect(screen.getAllByRole("img", { name: "Meaning image preview" })).toHaveLength(
-      1,
-    );
+    expect(
+      screen.getAllByRole("img", { name: "Meaning image preview" }),
+    ).toHaveLength(1);
     expect(screen.getByText("second.png")).toBeInTheDocument();
     expect(screen.queryByText("first.png")).not.toBeInTheDocument();
 
@@ -1065,9 +1044,9 @@ describe("CreateWordForm", () => {
 
     const languageSelect = within(translationRow(0)).getByLabelText("Language");
     await waitFor(() => expect(languageSelect).toHaveTextContent("en"));
-    expect(
-      within(translationRow(0)).getByLabelText("Translation"),
-    ).toHaveValue("house");
+    expect(within(translationRow(0)).getByLabelText("Translation")).toHaveValue(
+      "house",
+    );
 
     await user.clear(screen.getByLabelText("Description"));
     await user.type(screen.getByLabelText("Description"), "A home");
@@ -1104,7 +1083,9 @@ describe("CreateWordForm", () => {
         "0 / 1 minimum",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add meaning" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add meaning" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps at least one translation row", async () => {
@@ -1164,7 +1145,9 @@ describe("CreateWordForm", () => {
 
     await waitFor(() => expect(languageSelect).not.toBeDisabled());
     await user.click(languageSelect);
-    expect(await screen.findByRole("option", { name: "en" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("option", { name: "en" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "cs" })).toBeInTheDocument();
   });
 
@@ -1176,11 +1159,9 @@ describe("CreateWordForm", () => {
     await openAddMeaning(user);
 
     expect(
-      await screen.findByText("Failed to load languages"),
+      await screen.findByText("Request failed with status code 500"),
     ).toBeInTheDocument();
-    expect(
-      within(translationRow(0)).getByLabelText("Language"),
-    ).toBeDisabled();
+    expect(within(translationRow(0)).getByLabelText("Language")).toBeDisabled();
   });
 
   it("discards dialog changes on cancel and reopens a clean create form", async () => {
@@ -1364,11 +1345,9 @@ describe("CreateWordForm", () => {
     >;
     for (const [input, init] of fetchCalls) {
       const pathname = getRequestPathname(input);
-      expect([
-        "/api/categories",
-        "/api/languages",
-        "/api/words",
-      ]).toContain(pathname);
+      expect(["/api/categories", "/api/languages", "/api/words"]).toContain(
+        pathname,
+      );
       expect(init?.method ?? "GET").toBe("GET");
     }
   }, 30000);
@@ -1391,9 +1370,7 @@ describe("CreateWordForm", () => {
     await user.click(screen.getByRole("button", { name: "Submit" }));
 
     expect(await screen.findByText("Word is required")).toBeInTheDocument();
-    expect(
-      screen.getByText("Transcription is required"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Transcription is required")).toBeInTheDocument();
     expect(screen.getByText("Meanings are missing")).toBeInTheDocument();
     expect(
       screen.getByText("At least 4 quotes are required"),
@@ -1404,9 +1381,9 @@ describe("CreateWordForm", () => {
     );
     await waitFor(() => {
       const alerts = screen.getAllByRole("alert");
-      expect(
-        alerts.some((alert) => alert.textContent?.includes("100")),
-      ).toBe(true);
+      expect(alerts.some((alert) => alert.textContent?.includes("100"))).toBe(
+        true,
+      );
     });
     expect(screen.getByLabelText("Word")).toHaveValue("   ");
     expect(screen.getByLabelText("Transcription")).toHaveValue("");
