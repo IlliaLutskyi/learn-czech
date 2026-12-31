@@ -36,3 +36,46 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# Admin Panel: Czech Learning App
+
+## About
+
+Admin panel for managing words and all related data in a Czech language learning app.
+
+## Stack
+
+- **Framework (front end and back end):** Next.js
+- **Validation:** Zod
+- **Authentication:** Clerk
+- **UI components:** shadcn/ui
+- **Styling:** Tailwind CSS
+- **Database:** PostgreSQL with Drizzle ORM
+
+## Project structure
+
+- `./features`: main application logic, split by entity according to the database schema. Each entity folder holds its own components, schemas, services, hooks, utils, etc.
+- `./components`: wrappers and components shared across features.
+- `./types`: types shared across the whole project.
+
+## Code conventions
+
+- Define only one component per file (generated shadcn/ui files are an exception).
+- Keep type names short. For example, name a component's props type `Props`, not `MeaningDialogProps`.
+- Build UI with shadcn/ui components. Check for an existing one before writing your own.
+- Use only the colors defined in `./app/globals.css`. Don't add custom colors.
+
+## Rules
+
+- Don't use `forwardRef`. Pass `ref` as a regular prop (React 19).
+- Dont modify shadcn components.
+- Dont modify any of files in `./drizzle`, ask before doing this.
+- Dont make or deploy migrations, ask before doing this.
+- Before installing any package, ask me first.
+
+## Commands
+
+## Communication
+
+- If something is unclear or ambiguous, ask before making your own choice.
+- After finishing a task, briefly explain the decisions you made and why.
