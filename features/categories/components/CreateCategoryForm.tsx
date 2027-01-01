@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 const CreateCategoryForm = () => {
-  const { control, handleSubmit, formState } = useForm({
+  const { control, reset, handleSubmit, formState } = useForm({
     resolver: zodResolver(CreateCategorySchema),
     defaultValues: {
       name: "",
@@ -23,7 +23,12 @@ const CreateCategoryForm = () => {
   const { mutateAsync: createCategory } = useCreateCategory();
 
   async function onSubmit(data: CreateCategory) {
-    await createCategory(data);
+    try {
+      await createCategory(data);
+      reset();
+    } catch {
+      // The mutation hook reports the failure through a toast.
+    }
   }
 
   return (
