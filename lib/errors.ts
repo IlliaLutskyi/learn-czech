@@ -1,3 +1,5 @@
+import z from "zod";
+
 export class CustomError extends Error {
   public statusCode: number;
 
@@ -10,6 +12,16 @@ export class CustomError extends Error {
 export function handleError(e: unknown) {
   if (e instanceof CustomError) {
     return Response.json({ message: e.message }, { status: e.statusCode });
+  }
+
+  if (e instanceof z.ZodError) {
+    return Response.json(
+      {
+        message: e.issues[0]?.message ?? "Invalid request body",
+        errors: z.flattenError(e).fieldErrors,
+      },
+      { status: 400 },
+    );
   }
 
   if (e instanceof Error) console.log(e);
